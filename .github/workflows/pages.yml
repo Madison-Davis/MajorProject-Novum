@@ -1,9 +1,15 @@
 name: Build and deploy Novum
+run-name: ${{ github.event_name == 'repository_dispatch' && 'codex-updated' || inputs.run_name || '' }}
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_name:
+        description: Commit message to show as the run title
+        type: string
+        required: false
   repository_dispatch:
     types: [codex-updated]
 
