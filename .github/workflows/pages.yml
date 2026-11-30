@@ -47,7 +47,7 @@ jobs:
       - name: Build Novum pages
         run: |
           python3 scripts/build-novum.py \
-            "source-vault/Personal/Personal - Christian/Christian - Novum" \
+            "source-vault/Learn/Learn - Christian/Christian - Novum" \
             site
 
       - name: Configure GitHub Pages
