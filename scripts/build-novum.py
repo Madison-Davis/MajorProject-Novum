@@ -8,14 +8,11 @@ import html
 import hashlib
 import re
 import shutil
-import sys
 from pathlib import Path
 from urllib.parse import quote
 
 from markdown_it import MarkdownIt
 from mdit_py_plugins.dollarmath import dollarmath_plugin
-
-from sheets import load_topics, render_table
 
 
 def stylesheet_version() -> str:
@@ -124,9 +121,6 @@ def render_page(title: str, chapters: list[dict[str, object]]) -> str:
                 f'<summary><h3 class="tpl-chapter-subtitle">{section_title}</h3></summary>'
                 f'<div class="tpl-section-body">{render_body(section["tokens"])}</div></details>'
             )
-        if 'body_html' in chapter:
-            body = [chapter['body_html']]
-            section_links = []
         toc.append(
             f'<button class="toc-link{active}" data-target="{chapter_id}" '
             f'aria-controls="{chapter_id}-subsections" aria-expanded="{expanded}">'
@@ -183,11 +177,9 @@ def render_page(title: str, chapters: list[dict[str, object]]) -> str:
 '''
 
 
-def build(source_root: Path, output_root: Path, sheets_workbook: Path | None = None, include_sheets: bool = False) -> int:
+def build(source_root: Path, output_root: Path) -> int:
     if not source_root.is_dir():
         raise SystemExit(f"Source folder not found: {source_root}")
-
-    sheet_topics = load_topics(sheets_workbook) if include_sheets or sheets_workbook else {}
 
     if output_root.exists():
         shutil.rmtree(output_root)
@@ -208,9 +200,6 @@ def build(source_root: Path, output_root: Path, sheets_workbook: Path | None = N
         if path.is_dir() and path.name.startswith("Novum - "):
             category = path.name.removeprefix("Novum - ").strip()
             categories[category.casefold()] = (category, path)
-    sheet_categories = {category.casefold(): category for category in sheet_topics}
-    for key, category in sheet_categories.items():
-        categories.setdefault(key, (category, None))
     categories = sorted(categories.values(), key=lambda item: item[0].casefold())
     if not categories:
         raise SystemExit(f"No 'Novum - X' category folders found under: {source_root}")
@@ -220,7 +209,7 @@ def build(source_root: Path, output_root: Path, sheets_workbook: Path | None = N
     for category_index, (category, category_dir) in enumerate(categories, start=1):
         category_slug = slugify(category)
         note_files = sorted(
-            category_dir.rglob("*.md") if category_dir else [],
+            category_dir.rglob("*.md"),
             key=lambda path: path.as_posix().casefold(),
         )
         cards = []
@@ -245,20 +234,6 @@ def build(source_root: Path, output_root: Path, sheets_workbook: Path | None = N
                 f'<a class="course-card" href="{html.escape(href, quote=True)}">'
                 f'<h3>{html.escape(card_title)}</h3></a>'
             )
-            total_pages += 1
-
-        sheet_category = sheet_categories.get(category.casefold())
-        category_topics = sheet_topics.pop(sheet_category, []) if sheet_category else []
-        for sheet_name, cells in category_topics:
-            sheet_slug = "sheet-" + slugify(sheet_name)
-            output_path = output_root / "pages" / category_slug / f"{sheet_slug}.html"
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            page = render_page(sheet_name, [{"title": sheet_name, "body_html": render_table(sheet_name, cells)}])
-            page = page.replace('>CHAPTERS</p>', '>CONTENTS</p>').replace('CHAPTER 1</p>', 'REFERENCE</p>')
-            page = page.replace('<body>', '<body class="sheet-page">')
-            output_path.write_text(page, encoding="utf-8")
-            cards.append(f'<a class="course-card" href="pages/{category_slug}/{sheet_slug}.html">'
-                         f'<h3>{html.escape(sheet_name)}</h3></a>')
             total_pages += 1
 
         if not cards:
@@ -359,7 +334,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source_folder", type=Path)
     parser.add_argument("output_folder", type=Path)
-    parser.add_argument("--google-sheets", action="store_true", help="Download the Novum workbook")
-    parser.add_argument("--sheets-workbook", type=Path, help="Use a local XLSX workbook instead")
     args = parser.parse_args()
-    build(args.source_folder, args.output_folder, args.sheets_workbook, args.google_sheets)
+    build(args.source_folder, args.output_folder)
