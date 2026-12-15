@@ -255,8 +255,8 @@
         '  vOpacity = localDetail > 0.0 ? localBlend * localTerrain : 1.0 - localBlend * localTerrain;',
         '  gl_Position = projectionMatrix * mv;',
         '  float dotSize = size * (300.0 / -mv.z);',
-        includeDiscoveryDetail ? '  dotSize = min(dotSize, 2.5);' : '',
-        '  if (localDetail > 0.0) dotSize = min(dotSize, 1.2);',
+        includeDiscoveryDetail ? '  dotSize = min(dotSize, 1.35);' : '',
+        '  if (localDetail > 0.0) dotSize = min(dotSize, 1.1);',
         '  gl_PointSize = max(1.0, dotSize * pixelRatio);',
         '}'
       ].join('\n'),
@@ -382,6 +382,58 @@
           placed.push([x + offset[0], y + offset[1], x + offset[0] + w, y + offset[1] + h]);
         }
       });
+    };
+  }
+
+  function createLocationPopup(container, camera, sites) {
+    var popup = document.createElement('div');
+    popup.className = 'explorer-location-popup';
+    popup.hidden = true;
+    popup.setAttribute('role', 'status');
+    var title = document.createElement('strong');
+    var passage = document.createElement('span');
+    popup.append(title, passage);
+    container.appendChild(popup);
+    var siteId = null;
+    var point = new THREE.Vector3();
+    var world = new THREE.Vector3();
+    var projected = new THREE.Vector3();
+
+    function render() {
+      var site = siteId && sites[siteId];
+      if (!site) {
+        popup.hidden = true;
+        return;
+      }
+      point.copy(coordToPos(site.lat, site.lon, missionRouteRadius)).applyMatrix4(grps.globe.matrixWorld);
+      world.copy(point);
+      projected.copy(world).project(camera);
+      var width = container.clientWidth;
+      var height = container.clientHeight;
+      var x = (projected.x + 1) * width / 2;
+      var y = (1 - projected.y) * height / 2;
+      var visible = world.dot(camera.position) > missionRouteRadius * missionRouteRadius &&
+        projected.z > -1 && projected.z < 1 && x > 0 && x < width && y > 0 && y < height;
+      popup.hidden = !visible;
+      if (visible) {
+        popup.style.left = clamp(x, 110, width - 110).toFixed(1) + 'px';
+        popup.style.top = clamp(y, 48, height - 8).toFixed(1) + 'px';
+      }
+    }
+
+    return {
+      show: function (id, location, reference) {
+        siteId = id;
+        if (!id) {
+          popup.hidden = true;
+          return;
+        }
+        title.textContent = location;
+        passage.textContent = reference;
+        popup.hidden = false;
+        render();
+      },
+      render: render
     };
   }
 
@@ -767,6 +819,7 @@
     var explorer = null;
     var atlasView = null;
     var renderJesusLabels, renderMosesLabels;
+    var locationPopup;
     var updateAtlasCamera;
     var countryLayer;
     var countryPicking = false;
@@ -796,6 +849,7 @@
     if (isFullscreenView) {
       renderJesusLabels = createTownLabels(container, camera, journeyAtlases.jesus, false);
       renderMosesLabels = createTownLabels(container, camera, journeyAtlases.moses, true);
+      locationPopup = createLocationPopup(container, camera, journeyAtlases.paul.sites);
     }
 
     // Fullscreen owns the atlas controls; the embedded view is globe-only.
@@ -888,8 +942,12 @@
         window.open(new URL('index.html#globe-fullscreen', window.location.href).href, '_blank', 'noopener');
       } else if (explorer) {
         var hit = markerAtEvent(e);
-        if (hit) explorer.selectSite(hit.site);
+        if (hit) {
+          if (locationPopup) locationPopup.show(null);
+          explorer.selectSite(hit.site);
+        }
         else {
+          if (locationPopup) locationPopup.show(null);
           var country = countryAtEvent(e);
           if (country) explorer.selectCountry(country);
         }
@@ -1001,12 +1059,13 @@
         orbitControls.enableDamping = true;
       }
 
-      function goToView(destination, animated) {
+      function goToView(destination, animated, onComplete) {
         var origin = camera.position.clone();
         cameraTravel = null;
         if (!animated || reducedMotion.matches || origin.distanceToSquared(destination) < 0.0001) {
           applyZoomLimits();
           moveCamera(destination);
+          if (onComplete) onComplete();
           return;
         }
         // Keep both ends reachable while a changed filter settles into its new limits.
@@ -1016,7 +1075,8 @@
         cameraTravel = {
           from: new THREE.Spherical().setFromVector3(origin),
           to: new THREE.Spherical().setFromVector3(destination),
-          start: performance.now()
+          start: performance.now(),
+          onComplete: onComplete || null
         };
       }
 
@@ -1031,7 +1091,11 @@
           spherical.set(radius + clearance, from.phi + (to.phi - from.phi) * eased,
             from.theta + angleFrom(to.theta, from.theta) * eased);
           camera.position.setFromSpherical(spherical);
-          if (progress === 1) cancelCameraTravel();
+          if (progress === 1) {
+            var onComplete = cameraTravel.onComplete;
+            cancelCameraTravel();
+            if (onComplete) onComplete();
+          }
         }
         orbitControls.update();
         if (regionalView && !cameraTravel) {
@@ -1075,11 +1139,11 @@
         };
       }
 
-      function fitSites(sites, minimumDistance, animated) {
+      function fitSites(sites, minimumDistance, animated, onComplete) {
         setSpin(false);
         anims.rotateSpeed = 0;
         regionalView = makeRegionalView(sites, minimumDistance, 4);
-        goToView(regionalView.position, animated);
+        goToView(regionalView.position, animated, onComplete);
       }
 
       function showArtifactSites(sites, active) {
@@ -1117,6 +1181,7 @@
             regionalView = null;
             artifactSitesKey = null;
             applyZoomLimits();
+            if (locationPopup) locationPopup.show(null);
           }
           atlasView = atlas;
           var points = els.globePoints;
@@ -1132,9 +1197,11 @@
               spinning: anims.spinEnabled
             };
           } else if (!atlas && overviewView) {
-            grps.globe.rotation.y = overviewView.rotation;
-            moveCamera(overviewView.position);
-            setSpin(overviewView.spinning);
+            var restoreView = overviewView;
+            goToView(restoreView.position, true, function () {
+              grps.globe.rotation.y = restoreView.rotation;
+              setSpin(restoreView.spinning);
+            });
             overviewView = null;
           }
           if (atlas) {
@@ -1159,7 +1226,7 @@
         resetArtifactView: function () {
           goToView(regionalView.position, true);
         },
-        fitMission: function (key, index, animated) {
+        fitMission: function (key, index, animated, onComplete) {
           var atlas = journeyAtlases[key];
           var missions = atlas.missions;
           var selected = missions[index];
@@ -1167,9 +1234,12 @@
           var sites = routes.reduce(function (result, mission) {
             return result.concat(mission.stops.map(function (stop) { return atlas.sites[stop.site]; }).filter(Boolean));
           }, []);
-          fitSites(sites, key === 'jesus' ? cfg.sizes.globe + 7 : cfg.sizes.globe * 1.08, animated);
+          fitSites(sites, key === 'jesus' ? cfg.sizes.globe + 7 : cfg.sizes.globe * 1.08, animated, onComplete);
         },
         showMissionRoute: showMissionRoute,
+        showLocationPopup: function (siteId, location, passage) {
+          if (locationPopup) locationPopup.show(siteId, location, passage);
+        },
         showArtifactSites: showArtifactSites,
         showSites: showSites,
         focusSite: function (siteId) {
@@ -1224,6 +1294,7 @@
         renderJesusLabels(atlasView === 'jesus');
         renderMosesLabels(atlasView === 'moses');
       }
+      if (locationPopup) locationPopup.render();
       requestAnimationFrame(loop);
     }
     loop();

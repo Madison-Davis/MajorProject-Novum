@@ -1,2 +1,20 @@
 /* Shared Compaulo/Cortex styles downloaded from MajorProject-Compaulo. */
 @import url("./shared-compaulo.css");
+
+/* Monochrome presentation for Univer workbook pages. */
+.library-subsection { margin: 1.5rem 0 2rem; }
+.library-subsection-title { color: #aaa; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 .8rem; }
+.sheet-card { position: relative; }
+.sheet-grid-wrap { width: 100%; overflow: auto; max-height: 78vh; background: #000; }
+.sheet-grid { display: table !important; border-collapse: collapse; table-layout: fixed; width: 100%; min-width: 100%; color: #aaa; font-family: "EB Garamond", Georgia, "Times New Roman", serif; font-size: 1rem; }
+.sheet-grid td { box-sizing: border-box; overflow: hidden; border: 1px solid #303030; height: auto; padding: .25rem .35rem; background: #000; line-height: 1.25; text-overflow: clip; white-space: nowrap; }
+.sheet-grid td.sheet-empty-cell { border-color: transparent; background: transparent; }
+.sheet-grid tr.sheet-banner td { background: #292929; color: #eee; }
+.sheet-grid tr { height: 2rem; }
+.sheet-empty { color: #999; padding: 1rem; }
+
+/* Keep underlined note labels clear and close to their following lists. */
+u, .tpl-underline { text-decoration: underline; text-underline-offset: .12em; }
+.tpl-section-body { gap: .35rem; margin-top: .4rem; }
+.tpl-section-body > h3, .tpl-section-body > h4 { margin: .15rem 0; }
+.tpl-section-body > ul, .tpl-section-body > ol { margin-block: .1rem; }

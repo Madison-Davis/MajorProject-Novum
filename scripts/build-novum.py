@@ -6,10 +6,12 @@ from __future__ import annotations
 import argparse
 import html
 import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
 from urllib.parse import quote
+from markdown_it.token import Token
 
 from markdown_it import MarkdownIt
 from mdit_py_plugins.dollarmath import dollarmath_plugin
@@ -87,11 +89,153 @@ def render_body(tokens):
             if token.type == 'heading_open':
                 token.attrSet('class', 'tpl-chapter-subtitle')
         # Unpublished Obsidian references display their label without broken links.
+        if token.children:
+            expanded = []
+            for child in token.children:
+                if child.type != 'text' or not re.search(r'<u>(.*?)</u>', child.content, re.IGNORECASE | re.DOTALL):
+                    expanded.append(child)
+                    continue
+                cursor = 0
+                pattern = re.compile(r'<u>(.*?)</u>', re.IGNORECASE | re.DOTALL)
+                for match in pattern.finditer(child.content):
+                    if match.start() > cursor:
+                        text_token = Token('text', '', 0)
+                        text_token.content = child.content[cursor:match.start()]
+                        expanded.append(text_token)
+                    opening = Token('html_inline', '', 0)
+                    opening.content = '<u>'
+                    underlined = Token('text', '', 0)
+                    underlined.content = match.group(1)
+                    closing = Token('html_inline', '', 0)
+                    closing.content = '</u>'
+                    expanded.extend((opening, underlined, closing))
+                    cursor = match.end()
+                if cursor < len(child.content):
+                    text_token = Token('text', '', 0)
+                    text_token.content = child.content[cursor:]
+                    expanded.append(text_token)
+            token.children = expanded
         for child in token.children or []:
             if child.type == 'text':
                 child.content = re.sub(r'\[\[([^]\n]+)\]\]',
                                        lambda m: m.group(1).split('|')[-1], child.content)
     return markdown.renderer.render(tokens, markdown.options, {})
+
+
+def univer_value(cell):
+    if not isinstance(cell, dict):
+        return cell
+    value = cell.get('v', '')
+    return value.get('v', '') if isinstance(value, dict) else value
+
+
+def render_univer(raw: str, title: str) -> str:
+    """Render a Univer workbook snapshot as a compact, monochrome HTML sheet."""
+    try:
+        workbook = json.loads(raw)
+    except json.JSONDecodeError:
+        return '<p class="sheet-empty">This sheet file could not be read.</p>'
+    if isinstance(workbook, dict) and isinstance(workbook.get('snapshot'), dict):
+        workbook = workbook['snapshot']
+    styles = workbook.get('styles', {}) if isinstance(workbook, dict) else {}
+    sheets = workbook.get('sheets', {}) if isinstance(workbook, dict) else {}
+    if isinstance(sheets, list):
+        sheet_items = [(str(sheet.get('id', i)), sheet) for i, sheet in enumerate(sheets) if isinstance(sheet, dict)]
+    elif isinstance(sheets, dict):
+        order = workbook.get('sheetOrder', list(sheets))
+        sheet_items = [(str(key), sheets[key]) for key in order if key in sheets]
+        sheet_items.extend((str(key), sheet) for key, sheet in sheets.items() if key not in order)
+    else:
+        sheet_items = []
+    if not sheet_items:
+        return '<p class="sheet-empty">This workbook has no sheets.</p>'
+
+    sections = []
+    tabs = []
+    for number, (sheet_id, sheet) in enumerate(sheet_items, 1):
+        name = str(sheet.get('name') or f'Sheet {number}')
+        cell_data = sheet.get('cellData', {})
+        rows = {}
+        if isinstance(cell_data, dict):
+            for row_key, row in cell_data.items():
+                try:
+                    row_index = int(row_key)
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(row, dict):
+                    rows[row_index] = row
+        title_cell = rows.get(2, {}).get('1', rows.get(2, {}).get(1, {}))
+        chapter_title = str(univer_value(title_cell) or name)
+        if not rows:
+            grid = '<p class="sheet-empty">No cell data in this sheet.</p>'
+        else:
+            populated_cells = [(r, int(c)) for r, row in rows.items() for c, cell in row.items()
+                               if str(c).isdigit() and univer_value(cell) not in ('', None) and r != 2]
+            populated_rows = sorted({r for r, _ in populated_cells if r <= 499})
+            min_col = min((c for _, c in populated_cells), default=0)
+            max_col = min(max((c for _, c in populated_cells), default=0), 59)
+            table_rows = []
+            col_widths = sheet.get('columnData', {})
+            measured_widths = [
+                max(40, int(col_widths.get(str(c), {}).get('w', 120)))
+                if isinstance(col_widths, dict) else 120
+                for c in range(min_col, max_col + 1)
+            ]
+            width_total = sum(measured_widths) or 1
+            colgroup = '<colgroup>' + ''.join(
+                f'<col style="width:{width / width_total * 100:.2f}%">'
+                for width in measured_widths
+            ) + '</colgroup>'
+            for r in populated_rows:
+                row_data = rows.get(r, {})
+                def cell_style(cell):
+                    if not isinstance(cell, dict):
+                        return {}
+                    style = cell.get('s', {})
+                    if isinstance(style, (int, str)):
+                        return styles.get(str(style), styles.get(style, {})) if isinstance(styles, dict) else {}
+                    return style if isinstance(style, dict) else {}
+
+                has_bold_text = any(
+                    univer_value(cell) not in ('', None)
+                    and cell_style(cell).get('bl')
+                    for cell in row_data.values() if isinstance(cell, dict)
+                )
+                cells = []
+                for c in range(min_col, max_col + 1):
+                    cell = rows.get(r, {}).get(str(c), rows.get(r, {}).get(c, {}))
+                    value = univer_value(cell)
+                    content = html.escape(str(value)) if value is not None else ''
+                    style = cell_style(cell)
+                    css = []
+                    if isinstance(style, dict):
+                        if style.get('bl'):
+                            css.append('font-weight:700')
+                        if style.get('it'):
+                            css.append('font-style:italic')
+                        if style.get('fs'):
+                            try: css.append(f"font-size:{max(13, min(round(int(style['fs']) * 1.3), 32))}px")
+                            except (ValueError, TypeError): pass
+                        if style.get('ht') in (1, 'center'):
+                            css.append('text-align:center')
+                    classes = 'sheet-cell' if content else 'sheet-empty-cell'
+                    cells.append(f'<td class="{classes}" style="{html.escape(";".join(css), quote=True)}">{content}</td>')
+                row_meta = sheet.get('rowData', {})
+                row_height = row_meta.get(str(r), {}).get('ah') if isinstance(row_meta, dict) else None
+                row_style = f' style="height:{max(20, min(int(row_height), 300))}px"' if row_height else ''
+                table_rows.append('<tr class="sheet-banner"' + row_style + '>' + ''.join(cells) + '</tr>' if has_bold_text else '<tr' + row_style + '>' + ''.join(cells) + '</tr>')
+            grid = '<div class="sheet-grid-wrap"><table class="sheet-grid">' + colgroup + '<tbody>' + ''.join(table_rows) + '</tbody></table></div>'
+        chapter_id = f'ch-{number}'
+        active = ' is-active' if number == 1 else ''
+        tabs.append(f'<button class="toc-link{active}" data-target="{chapter_id}" aria-controls="{chapter_id}" aria-expanded="{str(number == 1).lower()}"><span class="toc-num">{number}</span><span>{html.escape(chapter_title)}</span><span class="toc-chevron" aria-hidden="true">›</span></button>')
+        sections.append(f'<div class="tpl-chapter{active}" id="{chapter_id}"><div class="tpl-chapter-header"><p class="kicker">CHAPTER {number}</p><h2 class="tpl-chapter-title">{html.escape(chapter_title)}</h2></div><div class="tpl-chapter-body">{grid}</div></div>')
+    return ''.join(tabs), ''.join(sections)
+
+
+def render_sheet_page(title: str, workbook: dict) -> str:
+    title_html = html.escape(title)
+    tabs, chapters = render_univer(json.dumps(workbook), title)
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title>{title_html} — Novum</title><link rel="stylesheet" href="../../styles.css?v={stylesheet_version()}"></head><body><header class="site-header"><div class="container nav-wrap"><a class="brand" href="../../index.html">NOVUM</a><nav class="nav-pill" aria-label="Site navigation"><a class="nav-pill-link" href="../../index.html">LIBRARY</a></nav></div></header><div class="tpl-layout"><aside class="tpl-toc"><a class="tpl-back-btn" href="../../index.html">← Back</a><p class="tpl-toc-label">CHAPTERS</p><nav>{tabs}</nav></aside><main class="tpl-content"><div class="tpl-content-header"><h1>NOVUM</h1><h3 class="tpl-content-title">{title_html}</h3></div>{chapters}</main></div><script>document.querySelectorAll('.toc-link').forEach(button=>button.addEventListener('click',()=>{{document.querySelectorAll('.toc-link').forEach(link=>{{const active=link===button;link.classList.toggle('is-active',active);link.setAttribute('aria-expanded',String(active))}});document.querySelectorAll('.tpl-chapter').forEach(chapter=>chapter.classList.toggle('is-active',chapter.id===button.dataset.target))}}));const target=document.querySelector(location.hash);if(target&&target.classList.contains('tpl-chapter')){{const link=document.querySelector('[data-target="'+target.id+'"]');if(link)link.click()}}</script></body></html>'''
 
 
 
@@ -213,6 +357,9 @@ def build(source_root: Path, output_root: Path) -> int:
             key=lambda path: path.as_posix().casefold(),
         )
         cards = []
+        book_cards = []
+        general_cards = []
+        sheet_cards = []
 
         for note_path in note_files:
             stem = note_path.stem
@@ -230,21 +377,72 @@ def build(source_root: Path, output_root: Path) -> int:
             output_path.write_text(render_page(stem.upper(), chapters), encoding="utf-8")
 
             href = quote(f"pages/{category_slug}/{note_slug}.html", safe="/-")
-            cards.append(
-                f'<a class="course-card" href="{html.escape(href, quote=True)}">'
-                f'<h3>{html.escape(card_title)}</h3></a>'
-            )
+            if category.casefold() == 'bibliology':
+                book_match = re.match(r'^books? of\s+(.+)$', card_title, re.IGNORECASE)
+                if book_match:
+                    book_cards.append(f'<a class="course-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(book_match.group(1))}</h3></a>')
+                else:
+                    general_cards.append(f'<a class="course-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(card_title)}</h3></a>')
+            else:
+                cards.append(
+                    f'<a class="course-card" href="{html.escape(href, quote=True)}">'
+                    f'<h3>{html.escape(card_title)}</h3></a>'
+                )
             total_pages += 1
 
-        if not cards:
-            cards.append(f'<p class="course-empty">No {html.escape(category)} notes yet.</p>')
+        univer_files = sorted(category_dir.rglob('*.univer'), key=lambda path: path.as_posix().casefold())
+        for sheet_path in univer_files:
+            relative_stem = sheet_path.relative_to(category_dir).with_suffix('')
+            sheet_slug = '-'.join(slugify(part) for part in relative_stem.parts).strip('-')
+            if not sheet_slug:
+                continue
+            try:
+                workbook = json.loads(sheet_path.read_text(encoding='utf-8'))
+            except (OSError, json.JSONDecodeError):
+                workbook = {}
+            output_path = output_root / 'pages' / category_slug / f'{sheet_slug}-sheet.html'
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            sheet_title = re.sub(r'^[^-]+\s*-\s*', '', sheet_path.stem, count=1).strip() or sheet_path.stem
+            output_path.write_text(render_sheet_page(sheet_title.upper(), workbook), encoding='utf-8')
+            href = quote(f'pages/{category_slug}/{sheet_slug}-sheet.html', safe='/-')
+            linked_book_tabs = []
+            if category.casefold() == 'bibliology' and isinstance(workbook, dict):
+                sheets = workbook.get('sheets', {})
+                order = workbook.get('sheetOrder', list(sheets) if isinstance(sheets, dict) else [])
+                for tab_index, tab_id in enumerate(order, 1):
+                    tab = sheets.get(tab_id, {}) if isinstance(sheets, dict) else {}
+                    tab_name = str(tab.get('name', ''))
+                    prefix = 'Bibliology - Book of '
+                    if tab_name.casefold().startswith(prefix.casefold()):
+                        book_title = tab_name[len(prefix):].strip()
+                        if book_title:
+                            book_href = f'{href}#sheet-{tab_index}'
+                            book_cards.append(f'<a class="course-card sheet-card" href="{html.escape(book_href, quote=True)}"><h3>{html.escape(book_title)}</h3></a>')
+                            linked_book_tabs.append(tab_index)
+            sheet_book_match = re.match(r'^Bibliology\s*-\s*Books? of\s+(.+)$', sheet_title, re.IGNORECASE)
+            if category.casefold() == 'bibliology' and sheet_book_match:
+                book_title = sheet_book_match.group(1).strip()
+                book_cards.append(f'<a class="course-card sheet-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(book_title)}</h3></a>')
+            elif not linked_book_tabs:
+                sheet_cards.append(f'<a class="course-card sheet-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(sheet_title)}</h3></a>')
+
+        if category.casefold() == 'bibliology':
+            groups = [('Books', book_cards), ('General', general_cards)]
+            if sheet_cards:
+                groups.append(('Sheets', sheet_cards))
+            content = ''.join(f'<section class="library-subsection"><h3 class="library-subsection-title">{label}</h3><div class="course-grid lab-accord-grid">{"".join(group_cards) or f"<p class=\'course-empty\'>No {label} items yet.</p>"}</div></section>' for label, group_cards in groups)
+        elif sheet_cards:
+            content = f'<section class="library-subsection"><h3 class="library-subsection-title">Notes</h3><div class="course-grid lab-accord-grid">{"".join(cards) or "<p class=\'course-empty\'>No notes yet.</p>"}</div></section><section class="library-subsection"><h3 class="library-subsection-title">Sheets</h3><div class="course-grid lab-accord-grid">{"".join(sheet_cards)}</div></section>'
+        else:
+            content = f'<div class="course-grid lab-accord-grid">{"".join(cards) or f"<p class=\'course-empty\'>No {html.escape(category)} notes yet.</p>"}</div>'
+
         accordions.append(
             f'<div class="lab-accord-item"><button class="lab-accord-header" aria-expanded="false">'
             f'<span class="lab-accord-num">{category_index:02d}</span>'
             f'<span class="lab-accord-title">{html.escape(category.upper())}</span>'
             f'<span class="lab-accord-chevron" aria-hidden="true">›</span></button>'
             f'<div class="lab-accord-body"><div class="lab-accord-inner">'
-            f'<div class="course-grid lab-accord-grid">{"".join(cards)}</div>'
+            f'{content}'
             f'</div></div></div>'
         )
 

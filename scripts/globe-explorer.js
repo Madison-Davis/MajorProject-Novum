@@ -363,7 +363,12 @@
             selectedStop = index;
             routeEnd = isPaul ? Math.max(routeEnd, index) : index;
             updateMissionRoute();
-            options.focusSite(stop.site);
+            if (isPaul) {
+              var location = data.sites[stop.site];
+              options.showLocationPopup(stop.site, location ? location.title : eventTitle(stop), stop.passage);
+            } else {
+              options.focusSite(stop.site);
+            }
             showStopDetail();
             revealMissionDetail();
           });
@@ -407,11 +412,13 @@
 
       function selectMission(index, afterActs) {
         var changed = missionIndex !== index;
+        var refitMission = false;
         if (changed) {
+          if (isPaul) options.showLocationPopup(null);
           var previousVoyage = Boolean(data.missions[missionIndex].voyage);
           missionIndex = index;
           wheelDistance = 0;
-          if (!isPaul || previousVoyage !== Boolean(data.missions[index].voyage)) options.fitMission(key, index);
+          refitMission = !isPaul || previousVoyage !== Boolean(data.missions[index].voyage);
         }
         if (!isPaul || changed || afterActs) routeEnd = data.missions[index].stops.length - 1;
         phaseOpened = true;
@@ -419,7 +426,17 @@
         selectedStop = -1;
         selectedGospel = '';
         updateMissionSelection();
-        updateMissionRoute(!isPaul || changed);
+        if (refitMission) {
+          var targetEnd = routeEnd;
+          routeEnd = 0;
+          updateMissionRoute();
+          routeEnd = targetEnd;
+          options.fitMission(key, index, true, function () {
+            updateMissionRoute(true);
+          });
+        } else {
+          updateMissionRoute(!isPaul || changed);
+        }
         showMissionDetail();
       }
 
@@ -570,11 +587,16 @@
           routeHost.append(routeControls);
           overviewBody.append(missionOverview);
           detailBody.append(missionDetail);
-          options.fitMission(key, missionIndex);
+          var firstRouteEnd = data.missions[missionIndex].stops.length - 1;
+          routeEnd = 0;
           updateMissionSelection();
           updateMissionRoute();
           if (selectedStop >= 0) showStopDetail();
           else showMissionDetail();
+          options.fitMission(key, missionIndex, true, function () {
+            routeEnd = firstRouteEnd;
+            updateMissionRoute(true);
+          });
         },
         selectSite: function (site) {
           var stops = data.missions[missionIndex].stops;
@@ -583,7 +605,12 @@
           selectedGospel = '';
           selectedStop = index;
           updateMissionRoute();
-          options.focusSite(site);
+          if (isPaul) {
+            var location = data.sites[site];
+            options.showLocationPopup(site, location ? location.title : eventTitle(stops[index]), stops[index].passage);
+          } else {
+            options.focusSite(site);
+          }
           showStopDetail();
           revealMissionDetail();
         }
@@ -1080,7 +1107,7 @@
       });
     }
 
-    function renderDetails() {
+    function renderDetailsNow() {
       detailBody.replaceChildren();
       overviewBody.replaceChildren();
       var atlas = atlases[selected];
@@ -1135,6 +1162,50 @@
       element('p', 'explorer-muted', 'Map details for this topic are not available yet.', detailBody);
     }
 
+    var detailRenderVersion = 0;
+    var detailAnimations = [];
+    var hasRenderedDetails = false;
+
+    function renderDetails() {
+      var targets = [overviewBody, detailBody, routeHost, hint, timeline];
+      if (!hasRenderedDetails) {
+        renderDetailsNow();
+        hasRenderedDetails = true;
+        return;
+      }
+
+      var version = ++detailRenderVersion;
+      detailAnimations.forEach(function (animation) { animation.cancel(); });
+      detailAnimations = [];
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        renderDetailsNow();
+        return;
+      }
+      detailAnimations = targets.filter(function (node) { return !node.hidden; }).map(function (node) {
+        return node.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 160, easing: 'ease-in', fill: 'forwards'
+        });
+      });
+      Promise.all(detailAnimations.map(function (animation) { return animation.finished.catch(function () {}); })).then(function () {
+        if (version !== detailRenderVersion) return;
+        detailAnimations.forEach(function (animation) { animation.cancel(); });
+        detailAnimations = [];
+        renderDetailsNow();
+        hasRenderedDetails = true;
+        detailAnimations = targets.filter(function (node) { return !node.hidden; }).map(function (node) {
+          return node.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 240, easing: 'ease-out', fill: 'both'
+          });
+        });
+        Promise.all(detailAnimations.map(function (animation) { return animation.finished.catch(function () {}); })).then(function () {
+          if (version === detailRenderVersion) {
+            detailAnimations.forEach(function (animation) { animation.cancel(); });
+            detailAnimations = [];
+          }
+        });
+      });
+    }
+
     function updateCategories() {
       categoryButtons.forEach(function (node, index) {
         node.setAttribute('aria-pressed', String(index === selected));
@@ -1145,8 +1216,10 @@
 
     function fitGlobe() {
       var availableHeight = center.clientHeight - timeline.offsetHeight - routeHost.offsetHeight - hint.offsetHeight - 16;
-      var size = Math.max(1, Math.floor(Math.min(center.clientWidth, availableHeight)));
-      options.container.style.setProperty('--globe-size', size + 'px');
+      var width = Math.max(1, Math.floor(center.clientWidth));
+      var height = Math.max(1, Math.floor(availableHeight));
+      options.container.style.setProperty('--globe-width', width + 'px');
+      options.container.style.setProperty('--globe-height', height + 'px');
     }
 
     if (typeof ResizeObserver !== 'undefined') {

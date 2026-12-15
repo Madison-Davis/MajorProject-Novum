@@ -41,7 +41,7 @@ body.globe-fullscreen { height: 100dvh !important; width: 100%; overflow: hidden
 .explorer-project-location { font-size: 10px; color: #aaaab1; }
 .explorer-project-stage { font-size: 9px; color: #808087; }
 .explorer-globe { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; }
-.globe-fullscreen #globe-wrap { position: relative; width: var(--globe-size, 100%) !important; height: var(--globe-size, auto) !important; aspect-ratio: 1; flex-shrink: 0; margin: auto !important; transition: none !important; }
+.globe-fullscreen #globe-wrap { position: relative; width: var(--globe-width, 100%) !important; height: var(--globe-height, 100%) !important; aspect-ratio: auto; flex: 0 0 auto; margin: auto !important; transition: none !important; -webkit-mask-image: radial-gradient(ellipse at center, #000 56%, rgba(0, 0, 0, .9) 72%, transparent 100%); mask-image: radial-gradient(ellipse at center, #000 56%, rgba(0, 0, 0, .9) 72%, transparent 100%); }
 .explorer-globe-hint { flex: 0 0 auto; width: 100%; text-align: center; font-size: 10px; line-height: 1.7; color: #85858d; margin: 12px 0 0; }
 .explorer-globe canvas { touch-action: none; }
 .explorer-town-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -49,6 +49,10 @@ body.globe-fullscreen { height: 100dvh !important; width: 100%; overflow: hidden
 .explorer-town-marker::before { content: ""; position: absolute; width: 3px; height: 3px; top: -1.5px; left: -1.5px; background: #e2e2e2; border-radius: 50%; }
 .explorer-town-name { position: absolute; color: #dedede; white-space: nowrap; font-size: 10px; line-height: 12px; text-shadow: 0 1px 2px #000, 1px 0 #000, -1px 0 #000, 0 -1px #000; }
 .explorer-town-selected .explorer-town-name { color: #fff; font-weight: 800; }
+.explorer-location-popup { position: absolute; z-index: 6; display: grid; gap: 2px; max-width: 190px; transform: translate(-50%, calc(-100% - 10px)); padding: 7px 10px; border: 1px solid #555; border-radius: 7px; background: rgba(8, 8, 8, .94); color: #f2f2f2; box-shadow: 0 4px 18px rgba(0, 0, 0, .55); font-size: 11px; line-height: 1.35; pointer-events: none; }
+.explorer-location-popup[hidden] { display: none; }
+.explorer-location-popup strong { font-size: 12px; font-weight: 800; }
+.explorer-location-popup span { color: #bdbdc2; }
 .explorer-journey-controls { width: min(100%, 38rem); flex: 0 0 auto; }
 .explorer-timeline { width: min(100%, 38rem); flex: 0 0 auto; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 .explorer-timeline-header, .explorer-timeline-years, .explorer-timeline-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -219,7 +223,7 @@ body.globe-fullscreen { height: 100dvh !important; width: 100%; overflow: hidden
   .explorer-panel { width: 100%; max-height: none; }
   .explorer-globe { order: -1; width: 100%; height: min(90vw, 65dvh); flex-shrink: 0; }
   .explorer-globe-with-timeline { height: calc(min(90vw, 65dvh) + 9rem); }
-  .globe-fullscreen #globe-wrap { width: var(--globe-size, 85vw) !important; height: var(--globe-size, 85vw) !important; }
+  .globe-fullscreen #globe-wrap { width: 100% !important; height: var(--globe-height, 85vw) !important; }
   .explorer-results { max-height: 250px; overflow-y: auto; }
   .explorer-details .explorer-results { max-height: none; overflow: visible; }
   .explorer-globe-hint { font-size: 9px; }
