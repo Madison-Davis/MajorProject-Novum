@@ -48,6 +48,7 @@ body.globe-fullscreen { height: 100dvh !important; width: 100%; overflow: hidden
 .explorer-town-marker { position: absolute; top: 0; left: 0; }
 .explorer-town-marker::before { content: ""; position: absolute; width: 3px; height: 3px; top: -1.5px; left: -1.5px; background: #e2e2e2; border-radius: 50%; }
 .explorer-town-name { position: absolute; color: #dedede; white-space: nowrap; font-size: 10px; line-height: 12px; text-shadow: 0 1px 2px #000, 1px 0 #000, -1px 0 #000, 0 -1px #000; }
+.explorer-city-plan-caption { position: absolute; top: 14px; left: 16px; color: #aaa; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 2px #000; }
 .explorer-town-selected .explorer-town-name { color: #fff; font-weight: 800; }
 .explorer-location-popup { position: absolute; z-index: 6; display: grid; gap: 2px; max-width: 190px; transform: translate(-50%, calc(-100% - 10px)); padding: 7px 10px; border: 1px solid #555; border-radius: 7px; background: rgba(8, 8, 8, .94); color: #f2f2f2; box-shadow: 0 4px 18px rgba(0, 0, 0, .55); font-size: 11px; line-height: 1.35; pointer-events: none; }
 .explorer-location-popup[hidden] { display: none; }
@@ -68,6 +69,13 @@ body.globe-fullscreen { height: 100dvh !important; width: 100%; overflow: hidden
 :is(.explorer-missions-active, .explorer-archaeology-active, .explorer-books-active, .explorer-christianity-active) .explorer-control-button { background: #191919; border-color: #3d3d3d; }
 :is(.explorer-missions-active, .explorer-archaeology-active, .explorer-books-active, .explorer-christianity-active) .explorer-control-button:hover:not(:disabled) { background: #292929; border-color: #757575; }
 .explorer-mission-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 11px; }
+.explorer-jesus-phase-picker { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: center; gap: 7px; margin-bottom: 10px; }
+.explorer-phase-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; min-width: 0; }
+.explorer-phase-button { width: 100%; min-width: 0; min-height: 42px; padding: 5px 7px; text-align: center; line-height: 1.25; }
+.explorer-phase-button[aria-pressed="true"] { background: #303030; border-color: #777; color: #fff; }
+.explorer-phase-arrow { width: 28px; height: 28px; padding: 0; border: 1px solid #444; border-radius: 50%; background: #151515; color: #eee; font-size: 22px !important; line-height: 1; }
+.explorer-phase-arrow:disabled { opacity: .3; cursor: default; }
+.explorer-phase-arrow:hover:not(:disabled) { background: #2a2a2a; border-color: #777; }
 .explorer-mission-controls { --route-accent: #c6c6c6; }
 .explorer-mission-controls output { color: var(--route-accent); text-align: right; font-size: 13px; }
 .explorer-mission-controls input[type="range"] { accent-color: var(--route-accent); }

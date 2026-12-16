@@ -33,6 +33,7 @@
   var visibleSites = new Set();
   var journeyAtlases = { paul: NOVUM_PAUL_MISSIONS, jesus: NOVUM_JESUS_JOURNEY, moses: NOVUM_MOSES_JOURNEY };
   var missionRoutes = {};
+  var jerusalemCityLayout = null;
   var missionRouteRadius = cfg.sizes.globe + 2.1;
   var routeSegments = 36;
   var routeRadialSegments = 5;
@@ -173,39 +174,42 @@
     var localSouth = 30.5 * radians, localNorth = 34.5 * radians;
     var localWest = 33.6 * radians, localEast = 36.8 * radians;
 
-    function addPoint(latitude, longitude, size, local) {
-      var edge = Math.min(latitude - localSouth, localNorth - latitude, longitude - localWest, localEast - longitude);
-      var blend = clamp(edge / (0.85 * radians), 0, 1);
+    function addPoint(latitude, longitude, size, detailLevel) {
       var position = coordToPos(latitude / radians, longitude / radians, radius);
       posArr.push(position.x, position.y, position.z);
       uvArr.push((longitude + Math.PI) / (2 * Math.PI), latitude / Math.PI + 0.5);
       sizeArr.push(size);
-      localArr.push(local ? blend : -blend);
+      localArr.push(detailLevel);
     }
 
-    // One equal-area point cloud gives the atlas the same density on both sides of every region.
-    var basePointCount = includeDiscoveryDetail ? 440000 : globePointCount;
+    // One equal-area point cloud keeps location detail even across the full globe.
+    var basePointCount = includeDiscoveryDetail ? 700000 : globePointCount;
     var baseSize = includeDiscoveryDetail ? 0.48 : cfg.sizes.globeDotSize;
+    var detailLayerCount = includeDiscoveryDetail ? 3 : 0;
+    var totalPointLayers = detailLayerCount + 1;
+    var totalPointCount = basePointCount * totalPointLayers;
     for (var i = 0; i < basePointCount; i++) {
-      var longitude = (i * goldenAngle) % (2 * Math.PI) - Math.PI;
-      var latitude = Math.asin(1 - 2 * (i + 0.5) / basePointCount);
-      addPoint(latitude, longitude, baseSize, false);
+      var baseSample = i * totalPointLayers;
+      var longitude = (baseSample * goldenAngle) % (2 * Math.PI) - Math.PI;
+      var latitude = Math.asin(1 - 2 * (baseSample + 0.5) / totalPointCount);
+      addPoint(latitude, longitude, baseSize, 0);
+    }
+
+    for (var level = 1; level <= detailLayerCount; level++) {
+      for (var detailIndex = 0; detailIndex < basePointCount; detailIndex++) {
+        // Interleave each layer through one finer equal-area Fibonacci sphere.
+        // This keeps added detail uniform worldwide instead of stacking points
+        // along the same latitude bands as the base layer.
+        var sample = detailIndex * totalPointLayers + level;
+        var latitude = Math.asin(1 - 2 * (sample + 0.5) / totalPointCount);
+        var longitude = (sample * goldenAngle) % (2 * Math.PI) - Math.PI;
+        addPoint(latitude, longitude, baseSize, level);
+      }
     }
 
     var geo = new THREE.BufferGeometry();
     geo.userData.basePointCount = basePointCount;
-    if (includeDiscoveryDetail) {
-      // Add an equal-area patch for the closer views of Galilee and Jerusalem.
-      var localCount = 96000;
-      var sinSouth = Math.sin(localSouth);
-      var sinSpan = Math.sin(localNorth) - sinSouth;
-      var goldenRatioFraction = (Math.sqrt(5) - 1) / 2;
-      for (var j = 0; j < localCount; j++) {
-        var latitude = Math.asin(sinSouth + sinSpan * (j + 0.5) / localCount);
-        var longitude = localWest + (localEast - localWest) * ((j * goldenRatioFraction) % 1);
-        addPoint(latitude, longitude, 0.024, true);
-      }
-    }
+    geo.userData.detailLayerCount = detailLayerCount;
     geo.addAttribute('position',    new THREE.BufferAttribute(new Float32Array(posArr),  3));
     geo.addAttribute('landUv',      new THREE.BufferAttribute(new Float32Array(uvArr),   2));
     geo.addAttribute('size',        new THREE.BufferAttribute(new Float32Array(sizeArr), 1));
@@ -232,7 +236,9 @@
           (localWest + Math.PI) / (2 * Math.PI), localSouth / Math.PI + 0.5,
           (localEast + Math.PI) / (2 * Math.PI), localNorth / Math.PI + 0.5
         ) },
-        localTerrain: { value: 0 }
+        localTerrain: { value: 0 },
+        detailBlend2: { value: 0 },
+        detailBlend3: { value: 0 }
       },
       vertexShader: [
         'attribute float size;',
@@ -241,6 +247,8 @@
         'varying vec2 vLandUv;',
         'uniform float pixelRatio;',
         'uniform float localTerrain;',
+        'uniform float detailBlend2;',
+        'uniform float detailBlend3;',
         'varying float vLight;',
         'varying float vOpacity;',
         'void main() {',
@@ -251,12 +259,10 @@
         '  float facing = max(dot(n, view), 0.0);',
         '  float light = max(dot(n, normalize(vec3(-0.7, 0.85, 1.0))), 0.0);',
         '  vLight = (0.14 + light * 0.46) * smoothstep(0.0, 0.25, facing);',
-        '  float localBlend = smoothstep(0.0, 1.0, abs(localDetail));',
-        '  vOpacity = localDetail > 0.0 ? localBlend * localTerrain : 1.0 - localBlend * localTerrain;',
+        '  vOpacity = localDetail < 0.5 ? 1.0 : localDetail < 1.5 ? localTerrain : localDetail < 2.5 ? detailBlend2 : detailBlend3;',
         '  gl_Position = projectionMatrix * mv;',
         '  float dotSize = size * (300.0 / -mv.z);',
-        includeDiscoveryDetail ? '  dotSize = min(dotSize, 1.35);' : '',
-        '  if (localDetail > 0.0) dotSize = min(dotSize, 1.1);',
+        includeDiscoveryDetail ? '  dotSize = min(dotSize, 1.0);' : '',
         '  gl_PointSize = max(1.0, dotSize * pixelRatio);',
         '}'
       ].join('\n'),
@@ -380,6 +386,54 @@
           label.name.style.left = offset[0] + 'px';
           label.name.style.top = offset[1] + 'px';
           placed.push([x + offset[0], y + offset[1], x + offset[0] + w, y + offset[1] + h]);
+        }
+      });
+    };
+  }
+
+  function createJerusalemLayoutLabels(container, camera) {
+    var overlay = document.createElement('div');
+    overlay.className = 'explorer-town-labels';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.hidden = true;
+    container.appendChild(overlay);
+    var caption = document.createElement('div');
+    caption.className = 'explorer-city-plan-caption';
+    caption.textContent = 'Approximate first-century city plan';
+    overlay.appendChild(caption);
+    var labels = [
+      { name: 'Temple precinct', lat: 31.7805, lon: 35.2375 },
+      { name: 'Western hill', lat: 31.775, lon: 35.229 },
+      { name: 'Kidron Valley', lat: 31.778, lon: 35.243 }
+    ].map(function (place) {
+      var marker = document.createElement('div');
+      marker.className = 'explorer-town-marker';
+      var name = document.createElement('span');
+      name.className = 'explorer-town-name';
+      name.textContent = place.name;
+      marker.appendChild(name);
+      overlay.appendChild(marker);
+      return { marker: marker, name: name, point: coordToPos(place.lat, place.lon, missionRouteRadius + 0.15) };
+    });
+    var world = new THREE.Vector3();
+    var projected = new THREE.Vector3();
+    return function renderJerusalemLayoutLabels(visible) {
+      overlay.hidden = !visible;
+      if (!visible) return;
+      var width = overlay.clientWidth;
+      var height = overlay.clientHeight;
+      labels.forEach(function (label) {
+        world.copy(label.point).applyMatrix4(grps.globe.matrixWorld);
+        projected.copy(world).project(camera);
+        var x = (projected.x + 1) * width / 2;
+        var y = (1 - projected.y) * height / 2;
+        var inView = world.dot(camera.position) > missionRouteRadius * missionRouteRadius &&
+          projected.z > -1 && projected.z < 1 && x > 4 && x < width - 4 && y > 4 && y < height - 4;
+        label.marker.hidden = !inView;
+        if (inView) {
+          label.marker.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+          label.name.style.left = '6px';
+          label.name.style.top = '-6px';
         }
       });
     };
@@ -539,6 +593,36 @@
     });
   }
 
+  function createJerusalemCityLayout() {
+    var group = new THREE.Group();
+    var material = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.24, depthWrite: false });
+    var radius = missionRouteRadius + 0.12;
+    var paths = [
+      // A restrained schematic of the first-century city footprint and its
+      // main topographic divisions. Precise street and trial locations vary.
+      [[31.772, 35.229], [31.773, 35.235], [31.776, 35.241], [31.782, 35.241], [31.785, 35.236], [31.784, 35.229], [31.780, 35.225], [31.775, 35.226], [31.772, 35.229]],
+      // Temple precinct on the eastern side of the city.
+      [[31.779, 35.234], [31.782, 35.235], [31.782, 35.240], [31.779, 35.240], [31.779, 35.234]],
+      // Main north–south route through the city and toward the western hill.
+      [[31.783, 35.233], [31.780, 35.233], [31.777, 35.232], [31.774, 35.230]],
+      // Descent from the eastern gate toward Gethsemane.
+      [[31.780, 35.240], [31.779, 35.242], [31.778, 35.244], [31.777, 35.247]]
+    ];
+    paths.forEach(function (path) {
+      var geometry = new THREE.BufferGeometry();
+      var positions = [];
+      path.forEach(function (coordinate) {
+        var point = coordToPos(coordinate[0], coordinate[1], radius);
+        positions.push(point.x, point.y, point.z);
+      });
+      geometry.addAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+      group.add(new THREE.Line(geometry, material));
+    });
+    group.visible = false;
+    grps.globe.add(group);
+    return group;
+  }
+
   function showSites(sites, active) {
     visibleSites = sites;
     selectedSite = active;
@@ -629,6 +713,10 @@
   }
 
   function showMissionRoute(key, index, end, active, replay) {
+    if (jerusalemCityLayout) {
+      var currentMission = key && journeyAtlases[key] && journeyAtlases[key].missions[index];
+      jerusalemCityLayout.visible = key === 'jesus' && currentMission && currentMission.label === 'Final week in Jerusalem';
+    }
     if (!missionPlayback || missionPlayback.key !== key || missionPlayback.index !== index) {
       Object.keys(missionRoutes).forEach(function (atlas) {
         missionRoutes[atlas].forEach(function (route, routeIndex) {
@@ -787,6 +875,7 @@
       Object.keys(journeyAtlases).forEach(function (key) {
         missionRoutes[key] = createMissionRoutes(journeyAtlases[key]);
       });
+      jerusalemCityLayout = createJerusalemCityLayout();
     }
 
     app.scene.add(grps.main);
@@ -818,7 +907,7 @@
     var isFullscreenView = window.location.hash === '#globe-fullscreen';
     var explorer = null;
     var atlasView = null;
-    var renderJesusLabels, renderMosesLabels;
+    var renderJesusLabels, renderMosesLabels, renderJerusalemLayoutLabels;
     var locationPopup;
     var updateAtlasCamera;
     var countryLayer;
@@ -849,7 +938,9 @@
     if (isFullscreenView) {
       renderJesusLabels = createTownLabels(container, camera, journeyAtlases.jesus, false);
       renderMosesLabels = createTownLabels(container, camera, journeyAtlases.moses, true);
-      locationPopup = createLocationPopup(container, camera, journeyAtlases.paul.sites);
+      renderJerusalemLayoutLabels = createJerusalemLayoutLabels(container, camera);
+      locationPopup = createLocationPopup(container, camera, Object.assign({}, journeyAtlases.paul.sites,
+        journeyAtlases.jesus.sites, journeyAtlases.moses.sites));
     }
 
     // Fullscreen owns the atlas controls; the embedded view is globe-only.
@@ -968,6 +1059,7 @@
       var regionalView = null;
       var artifactSitesKey = null;
       var cameraTravel = null;
+      var cityFocusView = false;
       var spherical = new THREE.Spherical();
       var targetView = new THREE.Spherical();
       var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1012,8 +1104,8 @@
       }
 
       function applyZoomLimits() {
-        orbitControls.minDistance = regionalView ? regionalView.minDistance : overviewMinimum;
-        orbitControls.maxDistance = regionalView ? regionalView.maxDistance : overviewDistance;
+        orbitControls.minDistance = cityFocusView ? 0.32 : regionalView ? regionalView.minDistance : overviewMinimum;
+        orbitControls.maxDistance = cityFocusView ? 7 : regionalView ? regionalView.maxDistance : overviewDistance;
       }
 
       function cancelCameraTravel() {
@@ -1024,7 +1116,7 @@
 
       function adjustNavigationSpeed() {
         var distance = camera.position.length();
-        var clearance = distance - cfg.sizes.globe;
+        var clearance = cityFocusView ? camera.position.distanceTo(orbitControls.target) : distance - cfg.sizes.globe;
         orbitControls.zoomSpeed = clearance / distance;
         orbitControls.dampingFactor = atlasView ? navigation.regionalDragDamping : 0.16;
         orbitControls.rotateSpeed = clamp(clearance * navigation.rotatePerClearance, 0.007, 0.12);
@@ -1040,9 +1132,16 @@
         cancelCameraTravel();
         var unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? renderer.domElement.clientHeight : 1;
         var delta = clamp(event.deltaY * unit, -150, 150);
-        var surface = cfg.sizes.globe;
-        var distance = surface + (camera.position.length() - surface) * Math.exp(delta * 0.0008);
-        camera.position.setLength(clamp(distance, orbitControls.minDistance, orbitControls.maxDistance));
+        if (cityFocusView) {
+          var focusOffset = camera.position.clone().sub(orbitControls.target);
+          var focusDistance = focusOffset.length() * Math.exp(delta * 0.0008);
+          focusOffset.setLength(clamp(focusDistance, orbitControls.minDistance, orbitControls.maxDistance));
+          camera.position.copy(orbitControls.target).add(focusOffset);
+        } else {
+          var surface = cfg.sizes.globe;
+          var distance = surface + (camera.position.length() - surface) * Math.exp(delta * 0.0008);
+          camera.position.setLength(clamp(distance, orbitControls.minDistance, orbitControls.maxDistance));
+        }
         orbitControls.update();
       }, { capture: true, passive: false });
 
@@ -1059,22 +1158,28 @@
         orbitControls.enableDamping = true;
       }
 
-      function goToView(destination, animated, onComplete) {
+      function goToView(destination, animated, onComplete, focusTarget) {
         var origin = camera.position.clone();
+        var originTarget = orbitControls.target.clone();
+        var destinationTarget = focusTarget ? focusTarget.clone() : new THREE.Vector3();
+        if (!focusTarget) cityFocusView = false;
         cameraTravel = null;
         if (!animated || reducedMotion.matches || origin.distanceToSquared(destination) < 0.0001) {
+          orbitControls.target.copy(destinationTarget);
           applyZoomLimits();
           moveCamera(destination);
           if (onComplete) onComplete();
           return;
         }
         // Keep both ends reachable while a changed filter settles into its new limits.
-        orbitControls.minDistance = Math.min(origin.length(), destination.length());
-        orbitControls.maxDistance = Math.max(origin.length(), destination.length());
+        orbitControls.minDistance = 0.1;
+        orbitControls.maxDistance = Math.max(origin.distanceTo(originTarget), destination.distanceTo(destinationTarget), overviewDistance);
         moveCamera(origin);
         cameraTravel = {
           from: new THREE.Spherical().setFromVector3(origin),
           to: new THREE.Spherical().setFromVector3(destination),
+          targetFrom: originTarget,
+          targetTo: destinationTarget,
           start: performance.now(),
           onComplete: onComplete || null
         };
@@ -1091,6 +1196,7 @@
           spherical.set(radius + clearance, from.phi + (to.phi - from.phi) * eased,
             from.theta + angleFrom(to.theta, from.theta) * eased);
           camera.position.setFromSpherical(spherical);
+          orbitControls.target.lerpVectors(cameraTravel.targetFrom, cameraTravel.targetTo, eased);
           if (progress === 1) {
             var onComplete = cameraTravel.onComplete;
             cancelCameraTravel();
@@ -1098,7 +1204,7 @@
           }
         }
         orbitControls.update();
-        if (regionalView && !cameraTravel) {
+        if (regionalView && !cameraTravel && !cityFocusView) {
           spherical.setFromVector3(camera.position);
           limitToRegion(spherical);
           camera.position.setFromSpherical(spherical);
@@ -1139,10 +1245,10 @@
         };
       }
 
-      function fitSites(sites, minimumDistance, animated, onComplete) {
+      function fitSites(sites, minimumDistance, animated, onComplete, minClearance) {
         setSpin(false);
         anims.rotateSpeed = 0;
-        regionalView = makeRegionalView(sites, minimumDistance, 4);
+        regionalView = makeRegionalView(sites, minimumDistance, minClearance === undefined ? 4 : minClearance);
         goToView(regionalView.position, animated, onComplete);
       }
 
@@ -1234,7 +1340,20 @@
           var sites = routes.reduce(function (result, mission) {
             return result.concat(mission.stops.map(function (stop) { return atlas.sites[stop.site]; }).filter(Boolean));
           }, []);
-          fitSites(sites, key === 'jesus' ? cfg.sizes.globe + 7 : cfg.sizes.globe * 1.08, animated, onComplete);
+          var finalWeek = key === 'jesus' && selected.label === 'Final week in Jerusalem';
+          if (finalWeek) {
+            setSpin(false);
+            anims.rotateSpeed = 0;
+            regionalView = null;
+            cityFocusView = true;
+            var jerusalemFocus = coordToPos(31.778, 35.235, missionRouteRadius + 0.12)
+              .applyEuler(grps.globe.rotation);
+            var cityCameraPosition = jerusalemFocus.clone().addScaledVector(jerusalemFocus.clone().normalize(), 0.55);
+            goToView(cityCameraPosition, animated, onComplete, jerusalemFocus);
+          } else {
+            cityFocusView = false;
+            fitSites(sites, key === 'jesus' ? cfg.sizes.globe + 7 : cfg.sizes.globe * 1.08, animated, onComplete);
+          }
         },
         showMissionRoute: showMissionRoute,
         showLocationPopup: function (siteId, location, passage) {
@@ -1283,16 +1402,29 @@
       if (updateAtlasCamera) updateAtlasCamera(now);
       else orbitControls.update();
       animate(camera);
-      var local = (atlasView === 'jesus' || atlasView === 'moses') && camera.position.length() < cfg.sizes.globe + 18 ? 1 : 0;
-      var points = els.globePoints;
-      if (local !== points.material.uniforms.localTerrain.value) {
-        points.material.uniforms.localTerrain.value = local;
-        points.geometry.setDrawRange(0, local ? points.geometry.attributes.position.count : points.geometry.userData.basePointCount);
+      var pointGeometry = els.globePoints.geometry;
+      if (pointGeometry.userData.detailLayerCount) {
+        var distance = camera.position.length();
+        var firstProgress = clamp((cfg.sizes.globe + 150 - distance) / 40, 0, 1);
+        var secondProgress = clamp((cfg.sizes.globe + 75 - distance) / 40, 0, 1);
+        var thirdProgress = clamp((cfg.sizes.globe + 45 - distance) / 30, 0, 1);
+        var firstBlend = firstProgress * firstProgress * (3 - 2 * firstProgress);
+        var secondBlend = secondProgress * secondProgress * (3 - 2 * secondProgress);
+        var thirdBlend = thirdProgress * thirdProgress * (3 - 2 * thirdProgress);
+        els.globePoints.material.uniforms.localTerrain.value = firstBlend;
+        els.globePoints.material.uniforms.detailBlend2.value = secondBlend;
+        els.globePoints.material.uniforms.detailBlend3.value = thirdBlend;
+        var pointCount = pointGeometry.userData.basePointCount;
+        if (firstBlend > 0) pointCount += pointGeometry.userData.basePointCount;
+        if (secondBlend > 0) pointCount += pointGeometry.userData.basePointCount;
+        if (thirdBlend > 0) pointCount += pointGeometry.userData.basePointCount;
+        if (pointGeometry.drawRange.count !== pointCount) pointGeometry.setDrawRange(0, pointCount);
       }
       renderer.render(scene, camera);
       if (renderJesusLabels) {
         renderJesusLabels(atlasView === 'jesus');
         renderMosesLabels(atlasView === 'moses');
+        renderJerusalemLayoutLabels(Boolean(jerusalemCityLayout && jerusalemCityLayout.visible && atlasView === 'jesus'));
       }
       if (locationPopup) locationPopup.render();
       requestAnimationFrame(loop);

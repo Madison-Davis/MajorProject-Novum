@@ -1222,6 +1222,44 @@ p {
   border: 1px solid var(--color-border);
 }
 
+/* Ephesians II: chapter paging with verse-linked study notes in the margins. */
+.ephesians-reader-chapter[hidden] { display: none; }
+.ephesians-reader-grid {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) minmax(420px, 2.5fr) minmax(140px, 0.8fr);
+  align-items: stretch;
+  position: relative;
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+.ephesians-notes { min-height: 100%; position: relative; }
+.ephesians-note { border-left: 1px solid var(--color-border); left: 0; padding: 0.2rem 0 0.2rem 0.9rem; position: absolute; right: 0; }
+.ephesians-note-ref { color: var(--color-text); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-decoration: none; text-transform: uppercase; }
+.ephesians-note p { color: var(--color-text-muted); font-size: 0.85rem; line-height: 1.65; margin: 0.4rem 0 0; }
+.ephesians-scripture { border-left: 1px solid var(--color-border); border-right: 1px solid var(--color-border); min-height: 68vh; padding: 1rem clamp(1rem, 2vw, 2rem); text-align: left; }
+.ephesians-scripture h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin: 0.3rem 0 0.4rem; }
+.ephesians-page-nav { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin: 0 0 1.4rem; padding: 0.55rem 0 0.8rem; border-bottom: 1px solid var(--color-border); color: var(--color-text-dim); font-size: 0.72rem; }
+.ephesians-scripture-text { color: var(--color-text-muted); font-family: Georgia, "Times New Roman", serif; font-size: 1rem; line-height: 1.9; text-align: left; }
+.ephesians-verse { display: inline; margin: 0; color: inherit; }
+.ephesians-verse::after { content: " "; }
+.ephesians-verse sup { color: var(--color-text); font-family: var(--font-body); font-size: 0.62em; font-weight: 800; margin-right: 0.3em; vertical-align: super; }
+.ephesians-passage-heading { color: var(--color-text); font-size: 1rem; margin: 1.8rem 0 0.6rem; text-align: left; }
+.ephesians-bsb-credit { color: var(--color-text-dim); font-size: 0.7rem; line-height: 1.6; margin-top: 1.5rem; }
+.ephesians-bsb-credit a { color: var(--color-text-muted); }
+.ephesians-page-button { border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; padding: 0.5rem 0; }
+.ephesians-page-button:disabled { cursor: default; opacity: 0.3; }
+.ephesians-chapter-link[aria-current="page"] { color: var(--color-text); background: rgba(255, 255, 255, 0.07); }
+
+@media (max-width: 1000px) {
+  .ephesians-reader-grid { grid-template-columns: minmax(0, 1fr); }
+  .ephesians-scripture { order: -1; }
+  .ephesians-notes { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
+  .ephesians-note { position: static; }
+}
+
+@media (max-width: 700px) {
+  .ephesians-scripture { width: 100%; border: 0; padding: 1rem 0; }
+}
+
 /* Mobile layout (up to 700px). */
 @media (max-width: 700px) {
   .tpl-layout {

@@ -156,6 +156,7 @@
       var missionButtons = [];
       var routeSlider, previousStop, nextStop;
       var wheelDistance = 0;
+      var phaseList, phasePrevious, phaseNext, phaseWindowStart = 0;
 
       if (isPaul) {
         var missionChoices = element('div', 'explorer-mission-choices', null, routeControls);
@@ -166,6 +167,21 @@
             selectMission(index);
           });
         });
+      } else if (isJesus) {
+        var phasePicker = element('div', 'explorer-jesus-phase-picker', null, routeControls);
+        phasePrevious = button('‹', 'explorer-phase-arrow', phasePicker, function () { slideJesusPhases(-1); });
+        phasePrevious.setAttribute('aria-label', 'Previous journey phases');
+        phaseList = element('div', 'explorer-phase-list', null, phasePicker);
+        phaseList.setAttribute('role', 'group');
+        phaseList.setAttribute('aria-label', 'Choose a phase of Jesus’ journey');
+        phaseNext = button('›', 'explorer-phase-arrow', phasePicker, function () { slideJesusPhases(1); });
+        phaseNext.setAttribute('aria-label', 'Next journey phases');
+        missionButtons = data.missions.map(function (mission, index) {
+          return button(mission.label, 'explorer-control-button explorer-phase-button', null, function () {
+            selectMission(index);
+          });
+        });
+        slideJesusPhases(0);
       }
       if (!isPaul) routeControls.classList.add('explorer-story-timeline');
       var routeHeader = element('div', 'explorer-timeline-header', null, routeControls);
@@ -250,7 +266,11 @@
           var track = { gospel: gospel, cursor: -1, markers: [] };
 
           function selectMarker(marker, reveal) {
-            if (reveal) options.focusSite(mission.stops[marker.index].site);
+            if (reveal) {
+              var stop = mission.stops[marker.index];
+              if (isJesus) showJesusLocationPopup(stop);
+              else options.focusSite(stop.site);
+            }
             if (marker.index === selectedStop && selectedGospel === gospel) {
               if (reveal) revealMissionDetail();
               return;
@@ -366,6 +386,8 @@
             if (isPaul) {
               var location = data.sites[stop.site];
               options.showLocationPopup(stop.site, location ? location.title : eventTitle(stop), stop.passage);
+            } else if (isJesus) {
+              showJesusLocationPopup(stop);
             } else {
               options.focusSite(stop.site);
             }
@@ -410,11 +432,40 @@
         return stop.title || data.sites[stop.site].title;
       }
 
+      function slideJesusPhases(direction) {
+        var maxStart = Math.max(0, data.missions.length - 3);
+        phaseWindowStart = Math.max(0, Math.min(maxStart, phaseWindowStart + direction * 3));
+        if (phaseList) {
+          phaseList.replaceChildren();
+          data.missions.slice(phaseWindowStart, phaseWindowStart + 3).forEach(function (_mission, offset) {
+            phaseList.appendChild(missionButtons[phaseWindowStart + offset]);
+          });
+          if (direction) {
+            phaseList.animate([
+              { opacity: 0.35, transform: 'translateX(' + (direction > 0 ? '12px' : '-12px') + ')' },
+              { opacity: 1, transform: 'translateX(0)' }
+            ], { duration: 190, easing: 'ease-out' });
+          }
+        }
+        if (phasePrevious) phasePrevious.disabled = phaseWindowStart === 0;
+        if (phaseNext) phaseNext.disabled = phaseWindowStart === maxStart;
+      }
+
+      function showJesusLocationPopup(stop) {
+        if (!isJesus) return;
+        if (!stop || !stop.site) {
+          options.showLocationPopup(null);
+          return;
+        }
+        var location = data.sites[stop.site];
+        if (location) options.showLocationPopup(stop.site, location.title, (stop.passages || []).join(' · '));
+      }
+
       function selectMission(index, afterActs) {
         var changed = missionIndex !== index;
         var refitMission = false;
         if (changed) {
-          if (isPaul) options.showLocationPopup(null);
+          if (isPaul || isJesus) options.showLocationPopup(null);
           var previousVoyage = Boolean(data.missions[missionIndex].voyage);
           missionIndex = index;
           wheelDistance = 0;
@@ -554,6 +605,7 @@
                 selectedStop = item.index;
                 selectedGospel = '';
                 updateMissionRoute();
+                if (isJesus) showJesusLocationPopup(item.event);
                 showStopDetail();
                 revealMissionDetail();
               });
@@ -608,6 +660,8 @@
           if (isPaul) {
             var location = data.sites[site];
             options.showLocationPopup(site, location ? location.title : eventTitle(stops[index]), stops[index].passage);
+          } else if (isJesus) {
+            showJesusLocationPopup(stops[index]);
           } else {
             options.focusSite(site);
           }
