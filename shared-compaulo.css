@@ -1223,7 +1223,7 @@ p {
 }
 
 /* Ephesians II: chapter paging with verse-linked study notes in the margins. */
-.ephesians-reader-chapter[hidden] { display: none; }
+.ephesians-reader-chapter[hidden], .ephesians-overview[hidden] { display: none; }
 .ephesians-reader-grid {
   display: grid;
   grid-template-columns: minmax(140px, 0.8fr) minmax(420px, 2.5fr) minmax(140px, 0.8fr);
@@ -1233,11 +1233,19 @@ p {
 }
 .ephesians-notes { min-height: 100%; position: relative; }
 .ephesians-note { border-left: 1px solid var(--color-border); left: 0; padding: 0.2rem 0 0.2rem 0.9rem; position: absolute; right: 0; }
+.ephesians-note[hidden] { display: none; }
 .ephesians-note-ref { color: var(--color-text); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-decoration: none; text-transform: uppercase; }
 .ephesians-note p { color: var(--color-text-muted); font-size: 0.85rem; line-height: 1.65; margin: 0.4rem 0 0; }
+.ephesians-note-sources { display: flex; flex-wrap: wrap; gap: 0.25rem 0.65rem; margin-top: 0.55rem; }
+.ephesians-note-sources a { color: var(--color-text-dim); font-size: 0.68rem; text-decoration: underline; text-underline-offset: 0.16em; }
 .ephesians-scripture { border-left: 1px solid var(--color-border); border-right: 1px solid var(--color-border); min-height: 68vh; padding: 1rem clamp(1rem, 2vw, 2rem); text-align: left; }
 .ephesians-scripture h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); margin: 0.3rem 0 0.4rem; }
 .ephesians-page-nav { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin: 0 0 1.4rem; padding: 0.55rem 0 0.8rem; border-bottom: 1px solid var(--color-border); color: var(--color-text-dim); font-size: 0.72rem; }
+.ephesians-analysis { width: min(100%, 38rem); margin: 0 auto 1.45rem; padding: 0.7rem 0.8rem 0.8rem; background: #111; border: 1px solid #292929; border-radius: 14px; }
+.ephesians-analysis-label { color: var(--color-text-dim); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em; margin: 0 0 0.5rem; text-align: center; }
+.ephesians-analysis-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.ephesians-analysis-button { border: 1px solid #292929; border-radius: 999px; background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: 0.72rem; padding: 0.4rem 0.7rem; transition: background 160ms ease, color 160ms ease, border-color 160ms ease; }
+.ephesians-analysis-button:hover, .ephesians-analysis-button[aria-pressed="true"] { background: rgba(255,255,255,0.1); border-color: #555; color: var(--color-text); }
 .ephesians-scripture-text { color: var(--color-text-muted); font-family: Georgia, "Times New Roman", serif; font-size: 1rem; line-height: 1.9; text-align: left; }
 .ephesians-verse { display: inline; margin: 0; color: inherit; }
 .ephesians-verse::after { content: " "; }
@@ -1248,16 +1256,49 @@ p {
 .ephesians-page-button { border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; padding: 0.5rem 0; }
 .ephesians-page-button:disabled { cursor: default; opacity: 0.3; }
 .ephesians-chapter-link[aria-current="page"] { color: var(--color-text); background: rgba(255, 255, 255, 0.07); }
+.ephesians-overview-link { display: block; width: 100%; margin-bottom: 0.5rem; text-align: left; }
+.ephesians-overview-link[aria-current="page"] { color: var(--color-text); background: rgba(255, 255, 255, 0.07); }
+.ephesians-overview { max-width: 76rem; margin: 0 auto; padding: 1rem clamp(1rem, 3vw, 3rem) 4rem; }
+.ephesians-overview > .kicker { text-align: center; }
+.ephesians-overview-intro { max-width: 48rem; margin: 1.5rem auto 4rem; text-align: center; }
+.ephesians-overview-intro p { color: var(--color-text-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.8; }
+.ephesians-roadmap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 5rem minmax(0, 1fr); grid-template-rows: repeat(6, minmax(11rem, auto)); gap: 1rem 0; }
+.ephesians-roadmap-trail { position: absolute; inset: 0 auto 0 50%; width: 5rem; height: 100%; transform: translateX(-50%); overflow: visible; }
+.ephesians-roadmap-trail path { fill: none; stroke: #8d8d8d; stroke-width: 1.5; stroke-dasharray: 1.5 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ephesians-roadmap-stop { position: relative; z-index: 1; align-self: center; width: min(100%, 27rem); min-height: 9rem; padding: 1.1rem 1.25rem; border: 1px solid #303030; border-radius: 14px; background: #111; box-shadow: 0 12px 36px rgba(0,0,0,.22); }
+.ephesians-roadmap-stop-1, .ephesians-roadmap-stop-3, .ephesians-roadmap-stop-5 { grid-column: 1; justify-self: end; }
+.ephesians-roadmap-stop-2, .ephesians-roadmap-stop-4, .ephesians-roadmap-stop-6 { grid-column: 3; justify-self: start; }
+.ephesians-roadmap-stop-1 { grid-row: 1; }.ephesians-roadmap-stop-2 { grid-row: 2; }.ephesians-roadmap-stop-3 { grid-row: 3; }.ephesians-roadmap-stop-4 { grid-row: 4; }.ephesians-roadmap-stop-5 { grid-row: 5; }.ephesians-roadmap-stop-6 { grid-row: 6; }
+.ephesians-roadmap-stop-1::after, .ephesians-roadmap-stop-3::after, .ephesians-roadmap-stop-5::after { position: absolute; top: 50%; right: -2.5rem; width: 2.5rem; border-top: 1px dotted #8d8d8d; content: ""; }
+.ephesians-roadmap-stop-2::after, .ephesians-roadmap-stop-4::after, .ephesians-roadmap-stop-6::after { position: absolute; top: 50%; left: -2.5rem; width: 2.5rem; border-top: 1px dotted #8d8d8d; content: ""; }
+.ephesians-roadmap-node { position: absolute; top: 50%; width: 0.55rem; height: 0.55rem; border: 1px solid #aaa; border-radius: 50%; background: #111; transform: translateY(-50%); }
+.ephesians-roadmap-stop-1 .ephesians-roadmap-node, .ephesians-roadmap-stop-3 .ephesians-roadmap-node, .ephesians-roadmap-stop-5 .ephesians-roadmap-node { right: -2.8rem; }
+.ephesians-roadmap-stop-2 .ephesians-roadmap-node, .ephesians-roadmap-stop-4 .ephesians-roadmap-node, .ephesians-roadmap-stop-6 .ephesians-roadmap-node { left: -2.8rem; }
+.ephesians-roadmap-number { color: var(--color-text-dim); font-size: 0.66rem; font-weight: 800; letter-spacing: .12em; margin: 0 0 .35rem; }
+.ephesians-roadmap-stop h3 { color: var(--color-text); font-size: 1.08rem; margin: 0; }
+.ephesians-roadmap-stop > p:not(.ephesians-roadmap-number) { color: var(--color-text-muted); font-size: .84rem; line-height: 1.65; margin: .5rem 0 .75rem; }
+.ephesians-roadmap-open { display: block; margin-inline: auto; border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; font-size: .75rem; padding: .25rem 0; }
 
 @media (max-width: 1000px) {
   .ephesians-reader-grid { grid-template-columns: minmax(0, 1fr); }
   .ephesians-scripture { order: -1; }
   .ephesians-notes { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
   .ephesians-note { position: static; }
+  .ephesians-roadmap { grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); }
+  .ephesians-roadmap-trail { width: 3rem; }
+  .ephesians-roadmap-stop-1::after, .ephesians-roadmap-stop-3::after, .ephesians-roadmap-stop-5::after { right: -1.5rem; width: 1.5rem; }
+  .ephesians-roadmap-stop-2::after, .ephesians-roadmap-stop-4::after, .ephesians-roadmap-stop-6::after { left: -1.5rem; width: 1.5rem; }
+  .ephesians-roadmap-stop-1 .ephesians-roadmap-node, .ephesians-roadmap-stop-3 .ephesians-roadmap-node, .ephesians-roadmap-stop-5 .ephesians-roadmap-node { right: -1.8rem; }
+  .ephesians-roadmap-stop-2 .ephesians-roadmap-node, .ephesians-roadmap-stop-4 .ephesians-roadmap-node, .ephesians-roadmap-stop-6 .ephesians-roadmap-node { left: -1.8rem; }
 }
 
 @media (max-width: 700px) {
   .ephesians-scripture { width: 100%; border: 0; padding: 1rem 0; }
+  .ephesians-roadmap { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; padding-left: 2.25rem; }
+  .ephesians-roadmap-trail { left: .7rem; width: 1.5rem; transform: none; }
+  .ephesians-roadmap-stop { width: 100%; align-self: stretch; }
+  .ephesians-roadmap-stop::after { left: -1.7rem !important; right: auto !important; width: 1.7rem !important; }
+  .ephesians-roadmap-stop .ephesians-roadmap-node { left: -2rem !important; right: auto !important; }
 }
 
 /* Mobile layout (up to 700px). */

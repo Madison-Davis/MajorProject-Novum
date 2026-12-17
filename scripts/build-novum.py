@@ -321,30 +321,59 @@ def render_page(title: str, chapters: list[dict[str, object]]) -> str:
 '''
 
 
-def render_ephesians_ii_page() -> str:
+def render_ephesians_page() -> str:
     script_root = Path(__file__).resolve().parent
     bsb_chapters = json.loads((script_root / 'data-novum' / 'ephesians-bsb.json').read_text(encoding='utf-8'))
-    study_notes = json.loads((script_root / 'data-codex' / 'ephesians-study-notes.json').read_text(encoding='utf-8'))
+    analysis_notes = json.loads((script_root / 'data-novum' / 'ephesians-1-analysis.json').read_text(encoding='utf-8'))
+    analysis_notes.extend(json.loads((script_root / 'data-novum' / 'ephesians-2-6-analysis.json').read_text(encoding='utf-8')))
+    roadmap = json.loads((script_root / 'data-codex' / 'ephesians-roadmap.json').read_text(encoding='utf-8'))
     chapter_buttons = ''.join(
         f'<button class="toc-section-link ephesians-chapter-link" data-chapter="{index}" aria-current="{"page" if index == 1 else "false"}">Chapter {index}</button>'
         for index in range(1, 7)
     )
-    page_notes = []
-    for index, notes in enumerate(study_notes, 1):
-        cards = {'left': [], 'right': []}
-        for note in sorted(notes, key=lambda item: int(item['verse'])):
-            side = note.get('side', 'left') if note.get('side') in ('left', 'right') else 'left'
-            cards[side].append(
-                f'<article class="ephesians-note" data-note-verse="{int(note["verse"])}">'
-                f'<span class="ephesians-note-ref">{index}:{int(note["verse"])}</span>'
-                f'<p>{html.escape(str(note["text"]))}</p></article>'
-            )
-        page_notes.append([
-            f'<aside class="ephesians-notes ephesians-notes-left" aria-label="Commentary for Ephesians {index}">{"".join(cards["left"])}</aside>',
-            f'<aside class="ephesians-notes ephesians-notes-right" aria-label="Commentary for Ephesians {index}">{"".join(cards["right"])}</aside>',
-        ])
-
-    chapter_data = json.dumps([{'title': f'Chapter {index}'} for index in range(1, 7)], ensure_ascii=False).replace('</', '<\\/')
+    roadmap_cards = ''.join(
+        f'<article class="ephesians-roadmap-stop ephesians-roadmap-stop-{index}"><span class="ephesians-roadmap-node" aria-hidden="true"></span>'
+        f'<p class="ephesians-roadmap-number">{index:02d}</p><h3>{html.escape(str(item["title"]))}</h3>'
+        f'<p>{html.escape(str(item["summary"]))}</p><button class="ephesians-roadmap-open" data-chapter="{index}">Open chapter →</button></article>'
+        for index, item in enumerate(roadmap['chapters'], 1)
+    )
+    trail_height = len(roadmap['chapters']) * 180
+    trail_segments = ['M 50 0 C 50 35, 50 55, 50 90']
+    for index in range(len(roadmap['chapters']) - 1):
+        y = (index + 1) * 180 + 90
+        side = 42 if index % 2 == 0 else -42
+        trail_segments.append(f'C {50 + side} {y - 115}, {50 + side} {y - 65}, 50 {y}')
+    roadmap_markup = (
+        '<section class="ephesians-overview is-active" data-chapter-panel="0">'
+        '<p class="kicker">THE LETTER AT A GLANCE</p>'
+        f'<div class="ephesians-overview-intro"><p>{html.escape(str(roadmap["intro"]))}</p></div>'
+        '<div class="ephesians-roadmap" aria-label="Ephesians chapter roadmap">'
+        f'<svg class="ephesians-roadmap-trail" viewBox="0 0 100 {trail_height}" preserveAspectRatio="none" aria-hidden="true"><path d="{" ".join(trail_segments)}"/></svg>'
+        f'{roadmap_cards}</div></section>'
+    )
+    cards_by_chapter = {index: {'left': [], 'right': []} for index in range(1, 7)}
+    for note in analysis_notes:
+        chapter = int(note.get('chapter', 1))
+        side = note.get('side') if note.get('side') in ('left', 'right') else 'left'
+        sources = ''.join(
+            f'<a href="{html.escape(str(source["url"]), quote=True)}" target="_blank" rel="noopener">{html.escape(str(source["label"]))} ↗</a>'
+            for source in note.get('sources', [])
+        )
+        category = html.escape(str(note['category']), quote=True)
+        source_markup = f'<div class="ephesians-note-sources">{sources}</div>' if sources else ''
+        cards_by_chapter[chapter][side].append(
+            f'<article class="ephesians-note ephesians-analysis-note" data-analysis-category="{category}" '
+            f'data-note-verse="{int(note["verse"])}">'
+            f'<span class="ephesians-note-ref">{chapter}:{int(note["verse"])} · {html.escape(str(note["category"]).replace("-", " "))}</span>'
+            f'<p>{html.escape(str(note["text"]))}</p>{source_markup}</article>'
+        )
+    notes_by_chapter = {
+        index: [
+            f'<aside class="ephesians-notes ephesians-notes-{side}" aria-label="Analysis for Ephesians {index}">{"".join(cards_by_chapter[index][side])}</aside>'
+            for side in ('left', 'right')
+        ]
+        for index in range(1, 7)
+    }
     rendered_chapters = []
     for index, chapter in enumerate(bsb_chapters, 1):
         verse_markup = ''.join(
@@ -359,26 +388,38 @@ def render_ephesians_ii_page() -> str:
             f'<button class="ephesians-page-button" data-page-direction="1"{" disabled" if index == 6 else ""}>Next chapter →</button>'
             '</div>'
         )
+        analysis_controls = (
+            f'<section class="ephesians-analysis" aria-label="Chapter {index} analysis">'
+            f'<p class="ephesians-analysis-label">ANALYSIS · EPHESIANS {index}</p>'
+            '<div class="ephesians-analysis-controls" role="group" aria-label="Toggle analysis notes">'
+            '<button class="ephesians-analysis-button" data-analysis-toggle="all" aria-pressed="true">All</button>'
+            '<button class="ephesians-analysis-button" data-analysis-toggle="etymology" aria-pressed="false">Etymology</button>'
+            '<button class="ephesians-analysis-button" data-analysis-toggle="doctrine" aria-pressed="false">Doctrine</button>'
+            '<button class="ephesians-analysis-button" data-analysis-toggle="context" aria-pressed="false">Context</button>'
+            '<button class="ephesians-analysis-button" data-analysis-toggle="cross-references" aria-pressed="false">Cross-references</button>'
+            '</div></section>'
+        )
         rendered_chapters.append(
-            f'<section class="ephesians-reader-chapter{" is-active" if index == 1 else ""}" data-chapter-panel="{index}"{"" if index == 1 else " hidden"}>'
-            f'<div class="ephesians-reader-grid">{page_notes[index - 1][0]}'
+            f'<section class="ephesians-reader-chapter" data-chapter-panel="{index}" hidden>'
+            f'<div class="ephesians-reader-grid">{notes_by_chapter[index][0]}'
             f'<main class="ephesians-scripture"><p class="kicker">CHAPTER {index} · BSB</p><h2>Ephesians {index}</h2>'
-            f'{chapter_nav}<div class="ephesians-scripture-text">{verse_markup}</div>'
+            f'{chapter_nav}{analysis_controls}<div class="ephesians-scripture-text">{verse_markup}</div>'
             f'<p class="ephesians-bsb-credit">Berean Standard Bible (BSB). This text is dedicated to the public domain. '
             f'<a href="https://berean.bible/terms.htm" target="_blank" rel="noopener">Source and terms ↗</a></p>'
-            f'</main>{page_notes[index - 1][1]}</div></section>'
+            f'</main>{notes_by_chapter[index][1]}</div></section>'
         )
-    chapters_markup = ''.join(rendered_chapters)
-    title = 'BIBLIOLOGY - BOOK OF EPHESIANS II'
+    chapters_markup = roadmap_markup + ''.join(rendered_chapters)
+    title = 'BIBLIOLOGY - BOOK OF EPHESIANS'
     return f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title>Book of Ephesians II — Novum</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title>Book of Ephesians — Novum</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;400;500;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../../styles.css?v={stylesheet_version()}"></head><body>
 <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../../index.html">NOVUM</a><nav class="nav-pill" aria-label="Site navigation"><a class="nav-pill-link" href="../../index.html">LIBRARY</a></nav></div></header>
-<div class="tpl-layout"><aside class="tpl-toc"><a class="tpl-back-btn" href="../../index.html">← Back</a><p class="tpl-toc-label">CHAPTERS</p><nav><button class="toc-link is-active" aria-expanded="true"><span class="toc-num">1</span><span>Chapters</span><span class="toc-chevron" aria-hidden="true">›</span></button><div class="toc-subsections">{chapter_buttons}</div></nav></aside>
+<div class="tpl-layout"><aside class="tpl-toc"><a class="tpl-back-btn" href="../../index.html">← Back</a><p class="tpl-toc-label">CHAPTERS</p><nav><button class="toc-link is-active" aria-expanded="true"><span class="toc-num">1</span><span>Chapters</span><span class="toc-chevron" aria-hidden="true">›</span></button><div class="toc-subsections"><button class="toc-section-link ephesians-overview-link" data-chapter="0" aria-current="page">Overview</button>{chapter_buttons}</div></nav></aside>
 <main class="tpl-content"><div class="tpl-content-header"><h1>NOVUM</h1><h3 class="tpl-content-title">{title}</h3></div>{chapters_markup}</main></div>
 <script>
-let current=1;
+let current=0;
 function positionNotes() {{
+  if(current===0)return;
   const panel=document.querySelector('[data-chapter-panel="'+current+'"]');
   if(!panel||panel.hidden)return;
   const grid=panel.querySelector('.ephesians-reader-grid');
@@ -386,7 +427,7 @@ function positionNotes() {{
   ['left','right'].forEach(side=>{{
     const aside=panel.querySelector('.ephesians-notes-'+side);
     let lastBottom=0;
-    Array.from(aside.querySelectorAll('.ephesians-note')).sort((a,b)=>Number(a.dataset.noteVerse)-Number(b.dataset.noteVerse)).forEach(note=>{{
+    Array.from(aside.querySelectorAll('.ephesians-note:not([hidden])')).sort((a,b)=>Number(a.dataset.noteVerse)-Number(b.dataset.noteVerse)).forEach(note=>{{
       const verse=panel.querySelector('#ephesians-'+current+'-'+note.dataset.noteVerse);
       if(!verse)return;
       const verseTop=verse.getBoundingClientRect().top-gridTop;
@@ -397,17 +438,34 @@ function positionNotes() {{
   }});
 }}
 function showChapter(number) {{
-  current=Math.max(1,Math.min(6,number));
+  current=Math.max(0,Math.min(6,number));
   document.querySelectorAll('[data-chapter-panel]').forEach(panel=>{{const active=Number(panel.dataset.chapterPanel)===current;panel.hidden=!active;panel.classList.toggle('is-active',active)}});
   document.querySelectorAll('.ephesians-chapter-link').forEach(link=>link.setAttribute('aria-current',String(Number(link.dataset.chapter)===current?'page':'false')));
+  document.querySelector('.ephesians-overview-link').setAttribute('aria-current',String(current===0?'page':'false'));
   document.querySelectorAll('.ephesians-page-button').forEach(button=>{{const direction=Number(button.dataset.pageDirection);button.disabled=(direction<0&&current===1)||(direction>0&&current===6)}});
   requestAnimationFrame(positionNotes);
 }}
 document.querySelectorAll('.ephesians-chapter-link').forEach(link=>link.addEventListener('click',()=>showChapter(Number(link.dataset.chapter))));
+document.querySelectorAll('.ephesians-overview-link,.ephesians-roadmap-open').forEach(link=>link.addEventListener('click',()=>showChapter(Number(link.dataset.chapter))));
 document.querySelectorAll('.ephesians-page-button').forEach(button=>button.addEventListener('click',()=>showChapter(current+Number(button.dataset.pageDirection))));
+document.querySelectorAll('.ephesians-analysis-button').forEach(button=>button.addEventListener('click',()=>{{
+  const panel=button.closest('[data-chapter-panel]');
+  const category=button.dataset.analysisToggle;
+  if(category==='all'){{
+    const active=button.getAttribute('aria-pressed')!=='true';
+    panel.querySelectorAll('.ephesians-analysis-button').forEach(control=>control.setAttribute('aria-pressed',String(control===button&&active)));
+    panel.querySelectorAll('.ephesians-analysis-note').forEach(note=>note.hidden=!active);
+  }}else{{
+    const active=button.getAttribute('aria-pressed')!=='true';
+    panel.querySelectorAll('.ephesians-analysis-button[data-analysis-toggle="all"]').forEach(control=>control.setAttribute('aria-pressed','false'));
+    panel.querySelectorAll('.ephesians-analysis-button:not([data-analysis-toggle="all"])').forEach(control=>control.setAttribute('aria-pressed',String(control===button&&active)));
+    panel.querySelectorAll('.ephesians-analysis-note').forEach(note=>note.hidden=!active||note.dataset.analysisCategory!==category);
+  }}
+  requestAnimationFrame(positionNotes);
+}}));
 window.addEventListener('resize',positionNotes);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(positionNotes);
-showChapter(1);
+showChapter(0);
 </script></body></html>'''
 
 
@@ -465,7 +523,8 @@ def build(source_root: Path, output_root: Path) -> int:
             output_path.parent.mkdir(parents=True, exist_ok=True)
 
             chapters = parse_chapters(strip_frontmatter(note_path.read_text(encoding="utf-8")), card_title)
-            output_path.write_text(render_page(stem.upper(), chapters), encoding="utf-8")
+            is_ephesians_note = category.casefold() == 'bibliology' and card_title.casefold() == 'book of ephesians'
+            output_path.write_text(render_ephesians_page() if is_ephesians_note else render_page(stem.upper(), chapters), encoding="utf-8")
 
             href = quote(f"pages/{category_slug}/{note_slug}.html", safe="/-")
             if category.casefold() == 'bibliology':
@@ -518,11 +577,6 @@ def build(source_root: Path, output_root: Path) -> int:
                 sheet_cards.append(f'<a class="course-card sheet-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(sheet_title)}</h3></a>')
 
         if category.casefold() == 'bibliology':
-            ephesians_page = output_root / 'pages' / category_slug / 'book-of-ephesians-ii.html'
-            ephesians_page.parent.mkdir(parents=True, exist_ok=True)
-            ephesians_page.write_text(render_ephesians_ii_page(), encoding='utf-8')
-            book_cards.append('<a class="course-card" href="pages/bibliology/book-of-ephesians-ii.html"><h3>Book of Ephesians II</h3></a>')
-            total_pages += 1
             groups = [('Books', book_cards), ('General', general_cards)]
             if sheet_cards:
                 groups.append(('Sheets', sheet_cards))
