@@ -648,17 +648,23 @@ def build(source_root: Path, output_root: Path) -> int:
                             page.parent.mkdir(parents=True, exist_ok=True)
                             page.write_text(render_bible_book_page(book), encoding='utf-8')
                         href = quote(f'pages/{category_slug}/{filename}', safe='/-')
-                        type_cards.append(f'<a class="course-card bible-book-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(book["name"])}</h3></a>')
+                        type_cards.append(f'<a class="bible-book-link" href="{html.escape(href, quote=True)}">{html.escape(book["name"])}</a>')
                     type_groups.append(
                         f'<section class="bible-type-group"><h4>{html.escape(book_type)}</h4>'
                         f'<div class="course-grid bible-book-grid">{"".join(type_cards)}</div></section>'
                     )
-                testament_code = 'OT' if testament == 'Old Testament' else 'NT'
+                testament_code = 'ot' if testament == 'Old Testament' else 'nt'
                 testament_groups.append(
-                    f'<section class="bible-testament-group"><h3>Bible Books: {testament_code}</h3>'
-                    f'<div class="bible-type-grid">{"".join(type_groups)}</div></section>'
+                    f'<div class="bible-testament-panel" id="bible-books-{testament_code}" hidden>'
+                    f'<div class="bible-type-grid">{"".join(type_groups)}</div></div>'
                 )
-            content_groups = list(testament_groups)
+            content_groups = [
+                '<section class="library-subsection bible-library-subsection"><h3 class="library-subsection-title">Bible Books</h3>'
+                '<div class="bible-testament-buttons" role="group" aria-label="Choose testament">'
+                '<button class="course-card bible-testament-button" aria-expanded="false" aria-controls="bible-books-ot"><h3>OT</h3></button>'
+                '<button class="course-card bible-testament-button" aria-expanded="false" aria-controls="bible-books-nt"><h3>NT</h3></button>'
+                '</div>' + ''.join(testament_groups) + '</section>'
+            ]
             content_groups.append(f'<section class="library-subsection"><h3 class="library-subsection-title">General</h3><div class="course-grid lab-accord-grid">{"".join(general_cards) or "<p class=\'course-empty\'>No General items yet.</p>"}</div></section>')
             groups = content_groups
             if sheet_cards:
@@ -739,7 +745,19 @@ def build(source_root: Path, output_root: Path) -> int:
                 item.classList.toggle('is-open', !open);
                 button.setAttribute('aria-expanded', String(!open));
             }});
-    }});
+        }});
+
+        document.querySelectorAll('.bible-testament-button').forEach((button) => {{
+            button.addEventListener('click', () => {{
+                const opening = button.getAttribute('aria-expanded') !== 'true';
+                document.querySelectorAll('.bible-testament-button').forEach((control) => control.setAttribute('aria-expanded', 'false'));
+                document.querySelectorAll('.bible-testament-panel').forEach((panel) => panel.hidden = true);
+                if (opening) {{
+                    button.setAttribute('aria-expanded', 'true');
+                    document.getElementById(button.getAttribute('aria-controls')).hidden = false;
+                }}
+            }});
+        }});
 
         const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {{
             entry.isIntersecting
