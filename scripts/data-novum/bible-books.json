@@ -1,0 +1,596 @@
+[
+  {
+    "code": "GEN",
+    "name": "Genesis",
+    "slug": "genesis",
+    "testament": "Old Testament",
+    "type": "Torah",
+    "chapters": 50,
+    "file": "bible/genesis.json"
+  },
+  {
+    "code": "EXO",
+    "name": "Exodus",
+    "slug": "exodus",
+    "testament": "Old Testament",
+    "type": "Torah",
+    "chapters": 40,
+    "file": "bible/exodus.json"
+  },
+  {
+    "code": "LEV",
+    "name": "Leviticus",
+    "slug": "leviticus",
+    "testament": "Old Testament",
+    "type": "Torah",
+    "chapters": 27,
+    "file": "bible/leviticus.json"
+  },
+  {
+    "code": "NUM",
+    "name": "Numbers",
+    "slug": "numbers",
+    "testament": "Old Testament",
+    "type": "Torah",
+    "chapters": 36,
+    "file": "bible/numbers.json"
+  },
+  {
+    "code": "DEU",
+    "name": "Deuteronomy",
+    "slug": "deuteronomy",
+    "testament": "Old Testament",
+    "type": "Torah",
+    "chapters": 34,
+    "file": "bible/deuteronomy.json"
+  },
+  {
+    "code": "JOS",
+    "name": "Joshua",
+    "slug": "joshua",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 24,
+    "file": "bible/joshua.json"
+  },
+  {
+    "code": "JDG",
+    "name": "Judges",
+    "slug": "judges",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 21,
+    "file": "bible/judges.json"
+  },
+  {
+    "code": "RUT",
+    "name": "Ruth",
+    "slug": "ruth",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 4,
+    "file": "bible/ruth.json"
+  },
+  {
+    "code": "1SA",
+    "name": "1 Samuel",
+    "slug": "1-samuel",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 31,
+    "file": "bible/1-samuel.json"
+  },
+  {
+    "code": "2SA",
+    "name": "2 Samuel",
+    "slug": "2-samuel",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 24,
+    "file": "bible/2-samuel.json"
+  },
+  {
+    "code": "1KI",
+    "name": "1 Kings",
+    "slug": "1-kings",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 22,
+    "file": "bible/1-kings.json"
+  },
+  {
+    "code": "2KI",
+    "name": "2 Kings",
+    "slug": "2-kings",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 25,
+    "file": "bible/2-kings.json"
+  },
+  {
+    "code": "1CH",
+    "name": "1 Chronicles",
+    "slug": "1-chronicles",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 29,
+    "file": "bible/1-chronicles.json"
+  },
+  {
+    "code": "2CH",
+    "name": "2 Chronicles",
+    "slug": "2-chronicles",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 36,
+    "file": "bible/2-chronicles.json"
+  },
+  {
+    "code": "EZR",
+    "name": "Ezra",
+    "slug": "ezra",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 10,
+    "file": "bible/ezra.json"
+  },
+  {
+    "code": "NEH",
+    "name": "Nehemiah",
+    "slug": "nehemiah",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 13,
+    "file": "bible/nehemiah.json"
+  },
+  {
+    "code": "EST",
+    "name": "Esther",
+    "slug": "esther",
+    "testament": "Old Testament",
+    "type": "Historical Books",
+    "chapters": 10,
+    "file": "bible/esther.json"
+  },
+  {
+    "code": "JOB",
+    "name": "Job",
+    "slug": "job",
+    "testament": "Old Testament",
+    "type": "Wisdom & Poetry",
+    "chapters": 42,
+    "file": "bible/job.json"
+  },
+  {
+    "code": "PSA",
+    "name": "Psalms",
+    "slug": "psalms",
+    "testament": "Old Testament",
+    "type": "Wisdom & Poetry",
+    "chapters": 150,
+    "file": "bible/psalms.json"
+  },
+  {
+    "code": "PRO",
+    "name": "Proverbs",
+    "slug": "proverbs",
+    "testament": "Old Testament",
+    "type": "Wisdom & Poetry",
+    "chapters": 31,
+    "file": "bible/proverbs.json"
+  },
+  {
+    "code": "ECC",
+    "name": "Ecclesiastes",
+    "slug": "ecclesiastes",
+    "testament": "Old Testament",
+    "type": "Wisdom & Poetry",
+    "chapters": 12,
+    "file": "bible/ecclesiastes.json"
+  },
+  {
+    "code": "SNG",
+    "name": "Song of Solomon",
+    "slug": "song-of-solomon",
+    "testament": "Old Testament",
+    "type": "Wisdom & Poetry",
+    "chapters": 8,
+    "file": "bible/song-of-solomon.json"
+  },
+  {
+    "code": "ISA",
+    "name": "Isaiah",
+    "slug": "isaiah",
+    "testament": "Old Testament",
+    "type": "Major Prophets",
+    "chapters": 66,
+    "file": "bible/isaiah.json"
+  },
+  {
+    "code": "JER",
+    "name": "Jeremiah",
+    "slug": "jeremiah",
+    "testament": "Old Testament",
+    "type": "Major Prophets",
+    "chapters": 52,
+    "file": "bible/jeremiah.json"
+  },
+  {
+    "code": "LAM",
+    "name": "Lamentations",
+    "slug": "lamentations",
+    "testament": "Old Testament",
+    "type": "Major Prophets",
+    "chapters": 5,
+    "file": "bible/lamentations.json"
+  },
+  {
+    "code": "EZK",
+    "name": "Ezekiel",
+    "slug": "ezekiel",
+    "testament": "Old Testament",
+    "type": "Major Prophets",
+    "chapters": 48,
+    "file": "bible/ezekiel.json"
+  },
+  {
+    "code": "DAN",
+    "name": "Daniel",
+    "slug": "daniel",
+    "testament": "Old Testament",
+    "type": "Major Prophets",
+    "chapters": 12,
+    "file": "bible/daniel.json"
+  },
+  {
+    "code": "HOS",
+    "name": "Hosea",
+    "slug": "hosea",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 14,
+    "file": "bible/hosea.json"
+  },
+  {
+    "code": "JOL",
+    "name": "Joel",
+    "slug": "joel",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 3,
+    "file": "bible/joel.json"
+  },
+  {
+    "code": "AMO",
+    "name": "Amos",
+    "slug": "amos",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 9,
+    "file": "bible/amos.json"
+  },
+  {
+    "code": "OBA",
+    "name": "Obadiah",
+    "slug": "obadiah",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 1,
+    "file": "bible/obadiah.json"
+  },
+  {
+    "code": "JON",
+    "name": "Jonah",
+    "slug": "jonah",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 4,
+    "file": "bible/jonah.json"
+  },
+  {
+    "code": "MIC",
+    "name": "Micah",
+    "slug": "micah",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 7,
+    "file": "bible/micah.json"
+  },
+  {
+    "code": "NAM",
+    "name": "Nahum",
+    "slug": "nahum",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 3,
+    "file": "bible/nahum.json"
+  },
+  {
+    "code": "HAB",
+    "name": "Habakkuk",
+    "slug": "habakkuk",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 3,
+    "file": "bible/habakkuk.json"
+  },
+  {
+    "code": "ZEP",
+    "name": "Zephaniah",
+    "slug": "zephaniah",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 3,
+    "file": "bible/zephaniah.json"
+  },
+  {
+    "code": "HAG",
+    "name": "Haggai",
+    "slug": "haggai",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 2,
+    "file": "bible/haggai.json"
+  },
+  {
+    "code": "ZEC",
+    "name": "Zechariah",
+    "slug": "zechariah",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 14,
+    "file": "bible/zechariah.json"
+  },
+  {
+    "code": "MAL",
+    "name": "Malachi",
+    "slug": "malachi",
+    "testament": "Old Testament",
+    "type": "Minor Prophets",
+    "chapters": 4,
+    "file": "bible/malachi.json"
+  },
+  {
+    "code": "MAT",
+    "name": "Matthew",
+    "slug": "matthew",
+    "testament": "New Testament",
+    "type": "Gospels",
+    "chapters": 28,
+    "file": "bible/matthew.json"
+  },
+  {
+    "code": "MRK",
+    "name": "Mark",
+    "slug": "mark",
+    "testament": "New Testament",
+    "type": "Gospels",
+    "chapters": 16,
+    "file": "bible/mark.json"
+  },
+  {
+    "code": "LUK",
+    "name": "Luke",
+    "slug": "luke",
+    "testament": "New Testament",
+    "type": "Gospels",
+    "chapters": 24,
+    "file": "bible/luke.json"
+  },
+  {
+    "code": "JHN",
+    "name": "John",
+    "slug": "john",
+    "testament": "New Testament",
+    "type": "Gospels",
+    "chapters": 21,
+    "file": "bible/john.json"
+  },
+  {
+    "code": "ACT",
+    "name": "Acts",
+    "slug": "acts",
+    "testament": "New Testament",
+    "type": "History",
+    "chapters": 28,
+    "file": "bible/acts.json"
+  },
+  {
+    "code": "ROM",
+    "name": "Romans",
+    "slug": "romans",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 16,
+    "file": "bible/romans.json"
+  },
+  {
+    "code": "1CO",
+    "name": "1 Corinthians",
+    "slug": "1-corinthians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 16,
+    "file": "bible/1-corinthians.json"
+  },
+  {
+    "code": "2CO",
+    "name": "2 Corinthians",
+    "slug": "2-corinthians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 13,
+    "file": "bible/2-corinthians.json"
+  },
+  {
+    "code": "GAL",
+    "name": "Galatians",
+    "slug": "galatians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 6,
+    "file": "bible/galatians.json"
+  },
+  {
+    "code": "EPH",
+    "name": "Ephesians",
+    "slug": "ephesians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 6,
+    "file": "bible/ephesians.json"
+  },
+  {
+    "code": "PHP",
+    "name": "Philippians",
+    "slug": "philippians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 4,
+    "file": "bible/philippians.json"
+  },
+  {
+    "code": "COL",
+    "name": "Colossians",
+    "slug": "colossians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 4,
+    "file": "bible/colossians.json"
+  },
+  {
+    "code": "1TH",
+    "name": "1 Thessalonians",
+    "slug": "1-thessalonians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 5,
+    "file": "bible/1-thessalonians.json"
+  },
+  {
+    "code": "2TH",
+    "name": "2 Thessalonians",
+    "slug": "2-thessalonians",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 3,
+    "file": "bible/2-thessalonians.json"
+  },
+  {
+    "code": "1TI",
+    "name": "1 Timothy",
+    "slug": "1-timothy",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 6,
+    "file": "bible/1-timothy.json"
+  },
+  {
+    "code": "2TI",
+    "name": "2 Timothy",
+    "slug": "2-timothy",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 4,
+    "file": "bible/2-timothy.json"
+  },
+  {
+    "code": "TIT",
+    "name": "Titus",
+    "slug": "titus",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 3,
+    "file": "bible/titus.json"
+  },
+  {
+    "code": "PHM",
+    "name": "Philemon",
+    "slug": "philemon",
+    "testament": "New Testament",
+    "type": "Pauline Epistles",
+    "chapters": 1,
+    "file": "bible/philemon.json"
+  },
+  {
+    "code": "HEB",
+    "name": "Hebrews",
+    "slug": "hebrews",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 13,
+    "file": "bible/hebrews.json"
+  },
+  {
+    "code": "JAS",
+    "name": "James",
+    "slug": "james",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 5,
+    "file": "bible/james.json"
+  },
+  {
+    "code": "1PE",
+    "name": "1 Peter",
+    "slug": "1-peter",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 5,
+    "file": "bible/1-peter.json"
+  },
+  {
+    "code": "2PE",
+    "name": "2 Peter",
+    "slug": "2-peter",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 3,
+    "file": "bible/2-peter.json"
+  },
+  {
+    "code": "1JN",
+    "name": "1 John",
+    "slug": "1-john",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 5,
+    "file": "bible/1-john.json"
+  },
+  {
+    "code": "2JN",
+    "name": "2 John",
+    "slug": "2-john",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 1,
+    "file": "bible/2-john.json"
+  },
+  {
+    "code": "3JN",
+    "name": "3 John",
+    "slug": "3-john",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 1,
+    "file": "bible/3-john.json"
+  },
+  {
+    "code": "JUD",
+    "name": "Jude",
+    "slug": "jude",
+    "testament": "New Testament",
+    "type": "General Epistles",
+    "chapters": 1,
+    "file": "bible/jude.json"
+  },
+  {
+    "code": "REV",
+    "name": "Revelation",
+    "slug": "revelation",
+    "testament": "New Testament",
+    "type": "Prophecy",
+    "chapters": 22,
+    "file": "bible/revelation.json"
+  }
+]

@@ -469,6 +469,59 @@ showChapter(0);
 </script></body></html>'''
 
 
+def render_bible_book_page(book: dict[str, object]) -> str:
+    script_root = Path(__file__).resolve().parent
+    data_path = script_root / 'data-novum' / str(book['file'])
+    book_data = json.loads(data_path.read_text(encoding='utf-8'))
+    chapters = book_data['chapters']
+    chapter_links = ''.join(
+        f'<button class="toc-section-link bible-chapter-link" data-chapter="{number}" aria-current="{"page" if number == 1 else "false"}">Chapter {number}</button>'
+        for number in range(1, len(chapters) + 1)
+    )
+    rendered = []
+    for number, verses in enumerate(chapters, 1):
+        verse_markup = ''.join(
+            f'<p class="bible-verse"><sup>{int(verse["verse"])}</sup>{html.escape(str(verse["text"]))}</p>'
+            for verse in verses
+        )
+        navigation = (
+            '<div class="ephesians-page-nav">'
+            f'<button class="bible-page-button" data-direction="-1"{" disabled" if number == 1 else ""}>← Previous chapter</button>'
+            f'<span>Chapter {number} of {len(chapters)}</span>'
+            f'<button class="bible-page-button" data-direction="1"{" disabled" if number == len(chapters) else ""}>Next chapter →</button>'
+            '</div>'
+        )
+        rendered.append(
+            f'<section class="bible-reader-chapter" data-bible-chapter="{number}"{"" if number == 1 else " hidden"}>'
+            '<div class="ephesians-reader-grid"><aside class="ephesians-notes" aria-hidden="true"></aside>'
+            f'<main class="ephesians-scripture"><p class="kicker">{html.escape(str(book["testament"]))} · BSB</p>'
+            f'<h2>{html.escape(str(book["name"]))} {number}</h2>{navigation}'
+            f'<div class="bible-scripture-text">{verse_markup}</div>'
+            '<p class="ephesians-bsb-credit">Berean Standard Bible (BSB), public domain. '
+            '<a href="https://berean.bible/terms.htm" target="_blank" rel="noopener">Source and terms ↗</a></p>'
+            '</main><aside class="ephesians-notes" aria-hidden="true"></aside></div></section>'
+        )
+    title = html.escape(str(book['name']))
+    title_upper = html.escape(f"{book['testament']} · {book['type']}")
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090909"><title>{title} — Novum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;400;500;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../../styles.css?v={stylesheet_version()}"></head><body>
+<header class="site-header"><div class="container nav-wrap"><a class="brand" href="../../index.html">NOVUM</a><nav class="nav-pill" aria-label="Site navigation"><a class="nav-pill-link" href="../../index.html">LIBRARY</a></nav></div></header>
+<div class="tpl-layout"><aside class="tpl-toc"><a class="tpl-back-btn" href="../../index.html">← Back</a><p class="tpl-toc-label">CHAPTERS</p><nav class="bible-toc-nav"><button class="toc-link is-active" aria-expanded="true"><span class="toc-num">1</span><span>CHAPTERS</span><span class="toc-chevron" aria-hidden="true">›</span></button><div class="toc-subsections">{chapter_links}</div></nav></aside>
+<main class="tpl-content"><div class="tpl-content-header"><h1>NOVUM</h1><h3 class="tpl-content-title">BIBLIOLOGY - BOOK OF {title.upper()}</h3><p class="bible-book-type">{title_upper}</p></div>{''.join(rendered)}</main></div>
+<script>
+let currentChapter=1;
+function showBibleChapter(number){{
+  currentChapter=Math.max(1,Math.min({len(chapters)},number));
+  document.querySelectorAll('[data-bible-chapter]').forEach(panel=>panel.hidden=Number(panel.dataset.bibleChapter)!==currentChapter);
+  document.querySelectorAll('.bible-chapter-link').forEach(link=>link.setAttribute('aria-current',String(Number(link.dataset.chapter)===currentChapter?'page':'false')));
+  document.querySelectorAll('.bible-page-button').forEach(button=>{{const direction=Number(button.dataset.direction);button.disabled=(direction<0&&currentChapter===1)||(direction>0&&currentChapter==={len(chapters)})}});
+  window.scrollTo({{top:0,behavior:'smooth'}});
+}}
+document.querySelectorAll('.bible-chapter-link').forEach(link=>link.addEventListener('click',()=>showBibleChapter(Number(link.dataset.chapter))));
+document.querySelectorAll('.bible-page-button').forEach(button=>button.addEventListener('click',()=>showBibleChapter(currentChapter+Number(button.dataset.direction))));
+</script></body></html>'''
+
+
 def build(source_root: Path, output_root: Path) -> int:
     if not source_root.is_dir():
         raise SystemExit(f"Source folder not found: {source_root}")
@@ -477,6 +530,7 @@ def build(source_root: Path, output_root: Path) -> int:
         shutil.rmtree(output_root)
     output_root.mkdir(parents=True)
     assets = Path(__file__).resolve().parents[1]
+    bible_books = json.loads((assets / 'scripts' / 'data-novum' / 'bible-books.json').read_text(encoding='utf-8'))
     output_scripts = output_root / 'scripts'
     output_scripts.mkdir()
     for name in ('styles.css', 'shared-compaulo.css'):
@@ -506,7 +560,7 @@ def build(source_root: Path, output_root: Path) -> int:
             key=lambda path: path.as_posix().casefold(),
         )
         cards = []
-        book_cards = []
+        book_sheet_cards = []
         general_cards = []
         sheet_cards = []
 
@@ -529,9 +583,7 @@ def build(source_root: Path, output_root: Path) -> int:
             href = quote(f"pages/{category_slug}/{note_slug}.html", safe="/-")
             if category.casefold() == 'bibliology':
                 book_match = re.match(r'^books? of\s+(.+)$', card_title, re.IGNORECASE)
-                if book_match:
-                    book_cards.append(f'<a class="course-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(book_match.group(1))}</h3></a>')
-                else:
+                if not book_match:
                     general_cards.append(f'<a class="course-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(card_title)}</h3></a>')
             else:
                 cards.append(
@@ -567,20 +619,53 @@ def build(source_root: Path, output_root: Path) -> int:
                         book_title = tab_name[len(prefix):].strip()
                         if book_title:
                             book_href = f'{href}#sheet-{tab_index}'
-                            book_cards.append(f'<a class="course-card sheet-card" href="{html.escape(book_href, quote=True)}"><h3>{html.escape(book_title)}</h3></a>')
+                            book_sheet_cards.append(f'<a class="course-card sheet-card" href="{html.escape(book_href, quote=True)}"><h3>{html.escape(book_title)} Sheet</h3></a>')
                             linked_book_tabs.append(tab_index)
             sheet_book_match = re.match(r'^Bibliology\s*-\s*Books? of\s+(.+)$', sheet_title, re.IGNORECASE)
             if category.casefold() == 'bibliology' and sheet_book_match:
                 book_title = sheet_book_match.group(1).strip()
-                book_cards.append(f'<a class="course-card sheet-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(book_title)}</h3></a>')
+                book_sheet_cards.append(f'<a class="course-card sheet-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(book_title)} Sheet</h3></a>')
             elif not linked_book_tabs:
                 sheet_cards.append(f'<a class="course-card sheet-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(sheet_title)}</h3></a>')
 
         if category.casefold() == 'bibliology':
-            groups = [('Books', book_cards), ('General', general_cards)]
+            testament_groups = []
+            for testament in ('Old Testament', 'New Testament'):
+                type_groups = []
+                testament_books = [book for book in bible_books if book['testament'] == testament]
+                for book_type in dict.fromkeys(book['type'] for book in testament_books):
+                    type_books = [book for book in testament_books if book['type'] == book_type]
+                    type_cards = []
+                    for book in type_books:
+                        if book['name'] == 'Ephesians':
+                            filename = 'bibliology-book-of-ephesians.html'
+                            page = output_root / 'pages' / category_slug / filename
+                            page.parent.mkdir(parents=True, exist_ok=True)
+                            page.write_text(render_ephesians_page(), encoding='utf-8')
+                        else:
+                            filename = f"bible-{book['slug']}.html"
+                            page = output_root / 'pages' / category_slug / filename
+                            page.parent.mkdir(parents=True, exist_ok=True)
+                            page.write_text(render_bible_book_page(book), encoding='utf-8')
+                        href = quote(f'pages/{category_slug}/{filename}', safe='/-')
+                        type_cards.append(f'<a class="course-card bible-book-card" href="{html.escape(href, quote=True)}"><h3>{html.escape(book["name"])}</h3></a>')
+                    type_groups.append(
+                        f'<section class="bible-type-group"><h4>{html.escape(book_type)}</h4>'
+                        f'<div class="course-grid bible-book-grid">{"".join(type_cards)}</div></section>'
+                    )
+                testament_code = 'OT' if testament == 'Old Testament' else 'NT'
+                testament_groups.append(
+                    f'<section class="bible-testament-group"><h3>Bible Books: {testament_code}</h3>'
+                    f'<div class="bible-type-grid">{"".join(type_groups)}</div></section>'
+                )
+            content_groups = list(testament_groups)
+            content_groups.append(f'<section class="library-subsection"><h3 class="library-subsection-title">General</h3><div class="course-grid lab-accord-grid">{"".join(general_cards) or "<p class=\'course-empty\'>No General items yet.</p>"}</div></section>')
+            groups = content_groups
             if sheet_cards:
-                groups.append(('Sheets', sheet_cards))
-            content = ''.join(f'<section class="library-subsection"><h3 class="library-subsection-title">{label}</h3><div class="course-grid lab-accord-grid">{"".join(group_cards) or f"<p class=\'course-empty\'>No {label} items yet.</p>"}</div></section>' for label, group_cards in groups)
+                groups.append(f'<section class="library-subsection"><h3 class="library-subsection-title">Sheets</h3><div class="course-grid lab-accord-grid">{"".join(sheet_cards)}</div></section>')
+            if book_sheet_cards:
+                groups.append(f'<section class="library-subsection"><h3 class="library-subsection-title">Book Sheets</h3><div class="course-grid lab-accord-grid">{"".join(book_sheet_cards)}</div></section>')
+            content = ''.join(groups)
         elif sheet_cards:
             content = f'<section class="library-subsection"><h3 class="library-subsection-title">Notes</h3><div class="course-grid lab-accord-grid">{"".join(cards) or "<p class=\'course-empty\'>No notes yet.</p>"}</div></section><section class="library-subsection"><h3 class="library-subsection-title">Sheets</h3><div class="course-grid lab-accord-grid">{"".join(sheet_cards)}</div></section>'
         else:

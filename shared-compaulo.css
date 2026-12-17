@@ -1258,6 +1258,25 @@ p {
 .ephesians-chapter-link[aria-current="page"] { color: var(--color-text); background: rgba(255, 255, 255, 0.07); }
 .ephesians-overview-link { display: block; width: 100%; margin-bottom: 0.5rem; text-align: left; }
 .ephesians-overview-link[aria-current="page"] { color: var(--color-text); background: rgba(255, 255, 255, 0.07); }
+.bible-reader-chapter[hidden] { display: none; }
+.bible-book-type { color: var(--color-text-dim); font-size: .72rem; letter-spacing: .12em; margin: -.5rem 0 0; text-transform: uppercase; }
+.bible-scripture-text { color: var(--color-text-muted); font-family: Georgia, "Times New Roman", serif; font-size: 1rem; line-height: 1.85; text-align: left; }
+.bible-verse { display: inline; margin: 0; }
+.bible-verse::after { content: " "; }
+.bible-verse sup { color: var(--color-text); font-family: var(--font-body); font-size: .62em; font-weight: 800; margin-right: .35em; vertical-align: super; }
+.bible-page-button { border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; padding: .5rem 0; }
+.bible-page-button:disabled { cursor: default; opacity: .3; }
+.bible-toc-nav { display: flex; flex-direction: column; gap: .15rem; }
+.bible-chapter-link[aria-current="page"] { color: var(--color-text); background: rgba(255, 255, 255, .07); }
+.bible-testament-group { margin: 1.5rem 0 2rem; padding: 0; border: 1px solid #000; border-radius: 0; background: #000; }
+.bible-testament-group > h3 { margin: 0 0 .8rem; color: #aaa; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
+.bible-type-grid { display: flex; flex-direction: column; gap: .7rem; }
+.bible-type-group { min-width: 0; padding: .85rem; border: 1px dotted #666; border-radius: 12px; background: #000; }
+.bible-type-group h4 { margin: 0 0 .65rem; color: var(--color-text-dim); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; }
+.bible-book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.bible-book-card { min-height: 3.2rem; padding: .75rem .8rem; align-content: center; background: #1a1a1a; border-color: #303030; }
+.bible-book-card h3 { color: var(--color-text); font-size: .72rem; letter-spacing: .035em; }
+.bible-book-card:hover { border-color: #666; }
 .ephesians-overview { max-width: 76rem; margin: 0 auto; padding: 1rem clamp(1rem, 3vw, 3rem) 4rem; }
 .ephesians-overview > .kicker { text-align: center; }
 .ephesians-overview-intro { max-width: 48rem; margin: 1.5rem auto 4rem; text-align: center; }
@@ -1290,6 +1309,12 @@ p {
   .ephesians-roadmap-stop-2::after, .ephesians-roadmap-stop-4::after, .ephesians-roadmap-stop-6::after { left: -1.5rem; width: 1.5rem; }
   .ephesians-roadmap-stop-1 .ephesians-roadmap-node, .ephesians-roadmap-stop-3 .ephesians-roadmap-node, .ephesians-roadmap-stop-5 .ephesians-roadmap-node { right: -1.8rem; }
   .ephesians-roadmap-stop-2 .ephesians-roadmap-node, .ephesians-roadmap-stop-4 .ephesians-roadmap-node, .ephesians-roadmap-stop-6 .ephesians-roadmap-node { left: -1.8rem; }
+}
+
+@media (max-width: 700px) {
+  .bible-toc-nav { flex-direction: row; flex-wrap: wrap; max-height: 30vh; overflow-y: auto; }
+  .bible-type-group { padding: .7rem; }
+  .bible-book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 700px) {

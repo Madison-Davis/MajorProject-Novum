@@ -10,7 +10,7 @@ This directory contains the build tools and browser code used by the Novum site.
 ## Build scripts
 
 - `build-local.py` finds the Codex vault by default, accepts `--source` to select another vault path, then runs the site builder into `site/`.
-- `build-novum.py` converts the vault's Markdown notes and `.univer` workbooks into HTML pages and the category index. It also copies the site's runtime assets and renders the custom Ephesians reader, combining its BSB text and chapter 1 analysis from `data-novum/` with its roadmap from `data-codex/`.
+- `build-novum.py` converts the vault's Markdown notes and `.univer` workbooks into HTML pages and the category index. It also builds the canonically grouped Bible library and book readers from `data-novum/`, and renders the custom Ephesians reader with its roadmap from `data-codex/`.
 
 ## Browser scripts
 
