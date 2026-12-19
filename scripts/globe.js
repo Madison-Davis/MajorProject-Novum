@@ -75,7 +75,7 @@
     // Continuous silver silhouette, independent of the directional highlights.
     '  float outline = pow(edge, 5.0) * 0.26;',
     '  float reflection = smoothstep(0.60, 0.65, edge) * (1.0 - smoothstep(0.76, 0.82, edge));',
-    '  float silver = 0.001 + outline + outerRim * (key * 0.62 + fill * 0.30);',
+    '  float silver = 0.008 + outline + outerRim * (key * 0.72 + fill * 0.38);',
     '  silver += reflection * (key * 0.24 + fill * 0.10);',
     '  gl_FragColor = vec4(vec3(silver), 1.0);',
     '}'
@@ -258,7 +258,7 @@
         '  vec3 view = normalize(-mv.xyz);',
         '  float facing = max(dot(n, view), 0.0);',
         '  float light = max(dot(n, normalize(vec3(-0.7, 0.85, 1.0))), 0.0);',
-        '  vLight = (0.14 + light * 0.46) * smoothstep(0.0, 0.25, facing);',
+        '  vLight = (0.22 + light * 0.58) * smoothstep(0.0, 0.25, facing);',
         '  vOpacity = localDetail < 0.5 ? 1.0 : localDetail < 1.5 ? localTerrain : localDetail < 2.5 ? detailBlend2 : detailBlend3;',
         '  gl_Position = projectionMatrix * mv;',
         '  float dotSize = size * (300.0 / -mv.z);',
@@ -370,6 +370,7 @@
 
         label.marker.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
         label.marker.classList.toggle('explorer-town-selected', label === active);
+        label.marker.classList.toggle('explorer-town-has-dot', visibleSites.has(label.id));
         label.width = label.width || label.name.offsetWidth + 4;
         var w = label.width;
         var h = 13;

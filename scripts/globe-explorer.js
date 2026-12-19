@@ -157,6 +157,7 @@
       var routeSlider, previousStop, nextStop;
       var wheelDistance = 0;
       var phaseList, phasePrevious, phaseNext, phaseWindowStart = 0;
+      var timelineStart, timelineEnd;
 
       if (isPaul) {
         var missionChoices = element('div', 'explorer-mission-choices', null, routeControls);
@@ -192,14 +193,14 @@
       routeSlider = element('input', '', null, routeControls);
       routeSlider.id = routeLabel.htmlFor;
       routeSlider.type = 'range';
-      routeSlider.min = 1;
+      routeSlider.min = isJesus ? 0 : 1;
       routeSlider.addEventListener('input', function () { moveTimeline(Number(routeSlider.value)); });
       routeSlider.addEventListener('wheel', function (event) {
         if (event.ctrlKey || !event.deltaY) return;
         var direction = Math.sign(event.deltaY);
         var position = Number(routeSlider.value);
         var next = position + direction;
-        if (next < 1 || next > Number(routeSlider.max)) {
+        if (next < Number(routeSlider.min) || next > Number(routeSlider.max)) {
           wheelDistance = 0;
           return;
         }
@@ -212,8 +213,8 @@
       }, { passive: false });
       if (!isPaul) {
         var endpoints = element('div', 'explorer-timeline-years explorer-muted', null, routeControls);
-        element('span', '', data.missions[0].shortLabel, endpoints);
-        element('span', '', data.missions[data.missions.length - 1].shortLabel, endpoints);
+        timelineStart = element('span', '', isJesus ? '' : data.missions[0].shortLabel, endpoints);
+        timelineEnd = element('span', '', isJesus ? '' : data.missions[data.missions.length - 1].shortLabel, endpoints);
       }
       var routeActions = element('div', 'explorer-timeline-actions', null, routeControls);
       previousStop = button(isPaul ? 'Previous stop' : 'Previous event', 'explorer-control-button', routeActions,
@@ -516,7 +517,7 @@
           goToStop(position - 1);
           return;
         }
-        var target = storyStops[position - 1];
+        var target = isJesus ? [missionIndex, position] : storyStops[position - 1];
         if (!target) return;
         var changed = target[0] !== missionIndex;
         missionIndex = target[0];
@@ -531,17 +532,21 @@
 
       function updateMissionRoute(replay) {
         var mission = data.missions[missionIndex];
-        var position = (isPaul ? 0 : sectionStarts[missionIndex]) + (selectedStop >= 0 && !isPaul ? selectedStop : routeEnd) + 1;
+        var position = (selectedStop >= 0 && !isPaul ? selectedStop : routeEnd) + (isJesus ? 0 : (isPaul ? 1 : sectionStarts[missionIndex] + 1));
         var current = mission.stops[routeEnd];
         routeOutput.value = isPaul ? position + ' of ' + mission.stops.length + ' · ' + eventTitle(current) :
           selectedStop < 0 ? mission.label : eventTitle(mission.stops[selectedStop]);
         var stop = mission.stops[selectedStop];
         options.showMissionRoute(key, missionIndex, routeEnd, stop ? stop.site : null, replay);
         var entry = missionEntries[missionIndex];
-        routeSlider.max = isPaul ? mission.stops.length : storyStops.length;
+        routeSlider.max = isJesus ? mission.stops.length - 1 : isPaul ? mission.stops.length : storyStops.length;
         routeSlider.value = position;
+        if (isJesus && timelineStart && timelineEnd) {
+          timelineStart.textContent = eventTitle(mission.stops[0]);
+          timelineEnd.textContent = eventTitle(mission.stops[mission.stops.length - 1]);
+        }
         routeSlider.setAttribute('aria-valuetext', isPaul || selectedStop < 0 ? routeOutput.value : mission.label + ' · ' + routeOutput.value);
-        previousStop.disabled = position === 1;
+        previousStop.disabled = position === (isJesus ? 0 : 1);
         nextStop.disabled = position === Number(routeSlider.max);
         if (!isJesus) {
           entry.rows.forEach(function (row, index) {
